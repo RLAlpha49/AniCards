@@ -6,7 +6,6 @@ import {
   SPACING,
   TYPOGRAPHY,
   getCardDimensions,
-  getColorByIndex,
   getStatColor,
   resolveCircleBaseColor,
 } from "@/lib/svg-templates/common";
@@ -42,14 +41,28 @@ const fitLabel = (
   weight: 400 | 600 = 400,
 ): string => fitCardText(label, maxWidth, fontSize, weight);
 
+/**
+ * Render a left-aligned row label inside its own clipped viewport.
+ *
+ * `x` shifts the viewport right, which is how a row leaves room for a colour
+ * swatch in front of the text.
+ *
+ * @param label - Text to draw.
+ * @param maxWidth - Widest the text may render before it is truncated.
+ * @param className - Stylesheet class for the text.
+ * @param x - Left edge of the label within the row, in card coordinates.
+ * @returns The label markup.
+ * @source
+ */
 const createFittedLabel = (
   label: string,
   maxWidth: number,
   className: string,
+  x = 0,
 ): string => {
   if (maxWidth <= 0) return "";
   const fitted = fitLabel(label, maxWidth, TYPOGRAPHY.STAT_SIZE);
-  return `<svg x="0" y="0" width="${maxWidth}" height="18" overflow="hidden"><title>${escapeForXml(label)}</title>${createTextElement(0, 12.5, fitted, className)}</svg>`;
+  return `<svg x="${x}" y="0" width="${maxWidth}" height="18" overflow="hidden"><title>${escapeForXml(label)}</title>${createTextElement(0, 12.5, fitted, className)}</svg>`;
 };
 
 /**
@@ -119,6 +132,29 @@ export const extraAnimeMangaStatsTemplate = (data: {
   );
 
   const statBaseCircleColor = resolveCircleBaseColor(data.styles.circleColor);
+  /**
+   * Whether this card draws the fixed status palette. The palette only names
+   * status rows, so a card whose rows are not statuses keeps the index-derived
+   * colours.
+   * @source
+   */
+  const useFixedStatusColors =
+    !!data.fixedStatusColors && data.format.endsWith("Statuses");
+  /**
+   * Colour for one stat row, in every layout.
+   *
+   * A fixed status colour when the card asked for it and the row names a known
+   * status, otherwise an index-derived variation of the circle colour. Every
+   * layout draws from this so a single flag reaches all of them.
+   *
+   * @param index - Row position, used for the fallback variation.
+   * @param name - Row label, matched against the status names.
+   * @returns A CSS colour string.
+   * @source
+   */
+  const statColor = (index: number, name: string): string =>
+    getStatColor(index, name, statBaseCircleColor, useFixedStatusColors);
+
   const titleText = `${data.username}'s ${data.format}`;
   const safeTitle = escapeForXml(titleText);
   const titleFontSize =
@@ -219,12 +255,23 @@ export const extraAnimeMangaStatsTemplate = (data: {
   const statsContentWithoutPie = data.stats
     .map((stat, index) => {
       const isFavorite = showFavorites && data.favorites?.includes(stat.name);
+      // The swatch exists to show the fixed status palette, so it is drawn only
+      // when that palette is in effect and the label column shrinks to match.
+      const swatch = useFixedStatusColors
+        ? createRectElement(0, 2, 12, 12, {
+            rx: 3,
+            fill: statColor(index, stat.name),
+          })
+        : "";
+      const labelX = useFixedStatusColors ? 18 : 0;
       const content =
         `${isFavorite ? heartSVG : ""}` +
+        swatch +
         createFittedLabel(
           `${stat.name}:`,
-          Math.max(0, defaultValueX - defaultValueWidth - 12),
+          Math.max(0, defaultValueX - defaultValueWidth - 12 - labelX),
           "stat",
+          labelX,
         ) +
         createFittedValue(String(stat.count), defaultValueX, defaultValueWidth);
 
@@ -259,12 +306,7 @@ export const extraAnimeMangaStatsTemplate = (data: {
     .map((stat, index) => {
       const isFavorite = showFavorites && data.favorites?.includes(stat.name);
       const heartLegendSVG = heartSVG.replace('x="-18"', 'x="-36"');
-      const fillColor = getStatColor(
-        index,
-        stat.name,
-        statBaseCircleColor,
-        data.fixedStatusColors && data.format.endsWith("Statuses"),
-      );
+      const fillColor = statColor(index, stat.name);
       const pct = ((Math.max(0, stat.count) / totalForPie) * 100).toFixed(0);
       const pctSuffix = showPercentages ? ` (${pct}%)` : "";
       const content =
@@ -301,12 +343,7 @@ export const extraAnimeMangaStatsTemplate = (data: {
       const cx = 40,
         cy = 40,
         r = 40;
-      const fillColor = getStatColor(
-        0,
-        "no-data",
-        statBaseCircleColor,
-        data.fixedStatusColors && data.format.endsWith("Statuses"),
-      );
+      const fillColor = statColor(0, "no-data");
       return `
         <circle
           cx="${cx}"
@@ -341,12 +378,7 @@ export const extraAnimeMangaStatsTemplate = (data: {
         return `
               <path
                 d="${path}"
-                fill="${getStatColor(
-                  stat.index,
-                  stat.name,
-                  statBaseCircleColor,
-                  data.fixedStatusColors && data.format.endsWith("Statuses"),
-                )}"
+                fill="${statColor(stat.index, stat.name)}"
                 stroke="${resolvedColors.backgroundColor}"
                 stroke-width="1.5"
                 stroke-linejoin="round"
@@ -372,12 +404,7 @@ export const extraAnimeMangaStatsTemplate = (data: {
     const innerR = 22;
 
     if (total <= 0) {
-      const strokeColor = getStatColor(
-        0,
-        "no-data",
-        statBaseCircleColor,
-        data.fixedStatusColors && data.format.endsWith("Statuses"),
-      );
+      const strokeColor = statColor(0, "no-data");
       const ringR = (outerR + innerR) / 2;
       const ringW = outerR - innerR;
       return `
@@ -419,12 +446,7 @@ export const extraAnimeMangaStatsTemplate = (data: {
         const ix2 = cx + innerR * Math.cos(endRadians);
         const iy2 = cy + innerR * Math.sin(endRadians);
 
-        const fill = getStatColor(
-          stat.index,
-          stat.name,
-          statBaseCircleColor,
-          data.fixedStatusColors && data.format.endsWith("Statuses"),
-        );
+        const fill = statColor(stat.index, stat.name);
         const path =
           angle >= 360
             ? `M ${cx} ${cy - outerR} A ${outerR} ${outerR} 0 1 1 ${cx} ${cy + outerR} A ${outerR} ${outerR} 0 1 1 ${cx} ${cy - outerR} Z M ${cx} ${cy - innerR} A ${innerR} ${innerR} 0 1 0 ${cx} ${cy + innerR} A ${innerR} ${innerR} 0 1 0 ${cx} ${cy - innerR} Z`
@@ -567,12 +589,7 @@ export const extraAnimeMangaStatsTemplate = (data: {
 
     const vertices = axisPoints
       .map((p) => {
-        const fill = getStatColor(
-          p.i,
-          data.stats[p.i]?.name ?? "",
-          statBaseCircleColor,
-          data.fixedStatusColors && data.format.endsWith("Statuses"),
-        );
+        const fill = statColor(p.i, data.stats[p.i]?.name ?? "");
         return `
           <circle cx="${p.px.toFixed(2)}" cy="${p.py.toFixed(2)}" r="3" fill="${fill}" stroke="${resolvedColors.backgroundColor}" stroke-width="1" class="stagger" style="animation-delay: ${ANIMATION.BASE_DELAY + p.i * ANIMATION.STAGGER_INCREMENT}ms" />
         `;
@@ -629,7 +646,7 @@ export const extraAnimeMangaStatsTemplate = (data: {
             const barWidth = ((count / maxCount) * trackWidth).toFixed(2);
             const isFavorite =
               showFavorites && data.favorites?.includes(stat.name);
-            const fill = getColorByIndex(index, statBaseCircleColor);
+            const fill = statColor(index, stat.name);
             const w = Number(barWidth);
             const content =
               `${isFavorite ? heartSVG : ""}` +
