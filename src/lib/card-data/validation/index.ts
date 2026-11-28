@@ -124,7 +124,12 @@ export function isValidCardType(candidate: unknown): boolean {
 
 /**
  * Extracts favourite names from a user's favourites block for a card base type.
- * Supports staff, studios, and character favorites for voice actor cards.
+ *
+ * Voice actors are staff entries on AniList, and the favourites block has no
+ * separate voice-actor collection, so `animeVoiceActors` matches the favourite
+ * staff names. Favourite characters are a different namespace and never match
+ * a voice actor row.
+ *
  * @param favoritesData - The raw favourites object from an Anilist user record.
  * @param baseCardType - The base card identifier (e.g. "animeVoiceActors").
  * @returns Array of favourite names relevant to the card type.
@@ -138,13 +143,11 @@ export function getFavoritesForCardType(
   const fav = favoritesData as {
     staff?: { nodes: { name: { full: string } }[] };
     studios?: { nodes: { name: string }[] };
-    characters?: { nodes: { name: { full: string } }[] };
   };
   switch (baseCardType) {
-    case "animeVoiceActors":
-      return fav.characters?.nodes?.map((c) => c.name.full) ?? [];
     case "animeStudios":
       return fav.studios?.nodes?.map((s) => s.name) ?? [];
+    case "animeVoiceActors":
     case "animeStaff":
     case "mangaStaff":
       return fav.staff?.nodes?.map((s) => s.name.full) ?? [];
