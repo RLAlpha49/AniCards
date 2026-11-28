@@ -1,7 +1,6 @@
 import { clampBorderRadius } from "@/lib/cards/style";
 import { colorPresets } from "@/lib/cards/colour-presets";
-import { isValidHexColor } from "@/lib/color/convert";
-import { validateColorValue } from "@/lib/color/gradients";
+import { isColorLiteral } from "@/lib/color/gradients";
 import { StoredCardConfig, CardsRecord, UserRecord } from "@/lib/types/records";
 import { ColorValue } from "@/lib/types/card";
 import { CardDataError, getFavoritesForCardType } from "./validation";
@@ -154,26 +153,6 @@ function applyPresetColorsToConfig(
 }
 
 /**
- * True when a query value is a colour the renderer can write into SVG safely.
- *
- * A colour ends up in a `<style>` block or an attribute, so only the two forms
- * this API produces are accepted: a hex colour, or a gradient stored as JSON.
- *
- * @param value - Raw query string value.
- * @returns True for a hex colour or a JSON gradient.
- * @source
- */
-function isColorParamValue(value: string): boolean {
-  if (isValidHexColor(value)) return true;
-  if (!value.startsWith("{")) return false;
-  try {
-    return validateColorValue(JSON.parse(value));
-  } catch {
-    return false;
-  }
-}
-
-/**
  * Reads a colour query parameter, dropping a value that is not a colour.
  *
  * The README promises that a value which is not a colour is ignored, and
@@ -191,7 +170,7 @@ function readColorParam(
   field: string,
 ): string | null {
   if (!value) return null;
-  if (isColorParamValue(value)) return value;
+  if (isColorLiteral(value)) return value;
   log.warn(`Ignoring ${field}: not a hex colour or gradient`);
   return null;
 }

@@ -179,6 +179,31 @@ export function getColorInvalidReason(value: unknown): string {
 }
 
 /**
+ * Validates a colour value in every form this app stores or transmits: a hex
+ * string, a gradient object, or a gradient serialised as JSON.
+ *
+ * A colour value is written into an SVG style block or attribute, so a value
+ * that is not one of these forms is markup, not a colour. Callers use this to
+ * drop such a value rather than pass it through to the renderer.
+ *
+ * @param value - The value to validate.
+ * @returns True for a hex colour, a gradient definition, or a JSON gradient.
+ * @source
+ */
+export function isColorLiteral(value: unknown): boolean {
+  if (typeof value !== "string") {
+    return validateColorValue(value);
+  }
+  if (isValidHexColor(value)) return true;
+  if (!value.startsWith("{")) return false;
+  try {
+    return validateColorValue(JSON.parse(value));
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Parses a color value, converting JSON strings back to gradient objects if needed.
  * @param value - The color value (may be a string or JSON-encoded gradient).
  * @returns The parsed color value as ColorValue.

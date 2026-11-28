@@ -3,8 +3,12 @@
  * template config conversion.
  * @source
  */
-import type { TemplateCardConfig } from "@/lib/types/card";
+import type { ColorValue, TemplateCardConfig } from "@/lib/types/card";
 import type { StoredCardConfig } from "@/lib/types/records";
+import { isColorLiteral } from "@/lib/color/gradients";
+import { createLogger } from "@/lib/log";
+
+const log = createLogger("Card Style");
 
 export const DEFAULT_CARD_BORDER_RADIUS = 8;
 
@@ -74,6 +78,29 @@ export function getCardBorderRadius(
 }
 
 /**
+ * Returns a colour value when it is a colour, otherwise undefined.
+ *
+ * Stored records are not trusted: a value can reach the store by a path that
+ * skips the write-time validation, or predate it. Since every colour is
+ * written into an SVG style block or attribute, a value that is not a colour
+ * is dropped here rather than rendered as markup.
+ *
+ * @param value - Colour value read from a stored or template config.
+ * @param field - Field name used in the warning.
+ * @returns The value when it is a colour, otherwise undefined.
+ * @source
+ */
+function readColor(
+  value: ColorValue | undefined,
+  field: string,
+): ColorValue | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (isColorLiteral(value)) return value;
+  log.warn(`Ignoring ${field}: not a hex colour or gradient`);
+  return undefined;
+}
+
+/**
  * Extracts the style subset from a stored or template card config so templates
  * receive only the style values they need. Provides default colors when undefined.
  * @source
@@ -82,11 +109,16 @@ export function extractStyles(
   cardConfig: StoredCardConfig | TemplateCardConfig,
 ) {
   return {
-    titleColor: cardConfig.titleColor ?? DEFAULT_TITLE_COLOR,
-    backgroundColor: cardConfig.backgroundColor ?? DEFAULT_BACKGROUND_COLOR,
-    textColor: cardConfig.textColor ?? DEFAULT_TEXT_COLOR,
-    circleColor: cardConfig.circleColor ?? DEFAULT_CIRCLE_COLOR,
-    borderColor: cardConfig.borderColor,
+    titleColor:
+      readColor(cardConfig.titleColor, "titleColor") ?? DEFAULT_TITLE_COLOR,
+    backgroundColor:
+      readColor(cardConfig.backgroundColor, "backgroundColor") ??
+      DEFAULT_BACKGROUND_COLOR,
+    textColor:
+      readColor(cardConfig.textColor, "textColor") ?? DEFAULT_TEXT_COLOR,
+    circleColor:
+      readColor(cardConfig.circleColor, "circleColor") ?? DEFAULT_CIRCLE_COLOR,
+    borderColor: readColor(cardConfig.borderColor, "borderColor"),
     borderRadius: cardConfig.borderRadius,
   };
 }
