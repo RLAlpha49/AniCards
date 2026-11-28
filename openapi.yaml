@@ -23,7 +23,7 @@ tags:
   - name: "convert"
     description: "Convert remote SVG resources into raster images"
   - name: "cron"
-    description: "Background cron endpoints: refresh dispatch, per-user stats refresh, index repair, analytics reporting"
+    description: "Background cron endpoints: refresh dispatch, per-user stats refresh, index repair, inactive-user sweep, analytics reporting"
   - name: "store"
     description: "Store cards and users via POST endpoints"
   - name: "user"
@@ -670,6 +670,110 @@ paths:
                       malformedMetaCount: 0
                       droppedStaleMembers: 2
                     reason: "key-reconciliation-failed"
+  /api/cron/inactive-sweep:
+    post:
+      summary: "Remove stored users that no card request has reached inside the activity window"
+      description: >
+        Daily housekeeping, scheduled an hour after `/api/cron/repair-index` so
+        the two jobs that walk the whole key space never overlap. A user is
+        removed only when all three conditions hold: no `user_activity:<id>` key
+        exists, the `createdAt` of `user:<id>:meta` is at least 30 days old, and
+        the run is allowed to delete.
+
+        The age check reads `createdAt`, not `updatedAt`. The refresh consumer
+        writes `updatedAt` on every scheduled refresh, so it records when
+        AniList was last called rather than when a person last used the service.
+        A record with no readable `createdAt` is treated as too new and kept.
+
+        Deletion is a dry run unless `INACTIVE_SWEEP_DELETE` is `true`. The
+        `dryRun` query parameter overrides that setting in both directions:
+        `dryRun=true` reports only, and `dryRun=false` deletes on a deployment
+        where the variable is unset. One run removes at most 200 users to stay
+        inside the route's 300 second limit. Deletion is idempotent, so the next
+        run continues from where this one stopped.
+
+        A dry run releases the overlap lease when it finishes. A deleting run
+        keeps it, so a QStash redelivery does not rescan the key space.
+      tags:
+        - "cron"
+      parameters:
+        - $ref: "#/components/parameters/x-cron-secret-header"
+        - in: query
+          name: "dryRun"
+          required: false
+          schema:
+            type: string
+            enum: ["true", "false"]
+          description: >
+            Overrides `INACTIVE_SWEEP_DELETE` for this request. `true` reports
+            without deleting. `false` deletes even when the environment
+            variable is not `true`. Any other value falls back to the
+            environment variable.
+      security:
+        - CronSecret: []
+      responses:
+        "200":
+          description: >
+            The sweep ran, or another invocation owns the window. A run in
+            which some deletions failed still answers 200 with
+            `outcome: partial`; the next run retries those users.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InactiveSweepResult"
+              examples:
+                dryRun:
+                  value:
+                    outcome: "swept"
+                    usersScanned: 645
+                    candidates: 402
+                    deleted: 0
+                    failed: 0
+                    dryRun: true
+                swept:
+                  value:
+                    outcome: "swept"
+                    usersScanned: 645
+                    candidates: 402
+                    deleted: 200
+                    failed: 0
+                    dryRun: false
+                partial:
+                  value:
+                    outcome: "partial"
+                    usersScanned: 645
+                    candidates: 402
+                    deleted: 198
+                    failed: 2
+                    dryRun: false
+                skipped:
+                  value:
+                    outcome: "skipped"
+                    reason: "another invocation holds the sweep lease"
+                    leaseExpiresInSeconds: 612
+        "401":
+          $ref: "#/components/responses/UnauthorizedPlain"
+        "503":
+          $ref: "#/components/responses/CronNotConfiguredPlain"
+        "500":
+          description: >
+            The run could not complete, so QStash retries. When the sweep itself
+            fails, the lease is released first, so the retry does not wait out
+            the 15 minute window. A rejected lease claim releases nothing,
+            because the claim never succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InactiveSweepResult"
+              examples:
+                leaseUnavailable:
+                  value:
+                    outcome: "failed"
+                    reason: "sweep-lease-unavailable"
+                sweepFailed:
+                  value:
+                    outcome: "failed"
+                    reason: "inactive-sweep-failed"
   /api/cron/analytics-reporting:
     post:
       summary: "Generate analytics report and persist it to Redis"
@@ -1228,6 +1332,47 @@ components:
               type: integer
             deletedUsernameKeys:
               type: integer
+      required: ["outcome"]
+    InactiveSweepResult:
+      type: object
+      description: >
+        Counts from one inactive-user sweep run. A dry run reports what it would
+        remove and removes nothing.
+      properties:
+        outcome:
+          type: string
+          enum: ["swept", "partial", "skipped", "failed"]
+          description: >
+            `swept` means every deletion succeeded. It also describes a dry run,
+            which the `dryRun` flag distinguishes. `partial` means at least one
+            deletion failed and the next run retries it. `skipped` means another
+            invocation holds the lease. `failed` means the run could not
+            complete.
+        usersScanned:
+          type: integer
+          description: "Stored users examined."
+        candidates:
+          type: integer
+          description: "Users with no activity key that are past the 30 day window."
+        deleted:
+          type: integer
+          description: "Users whose storage was removed. Always 0 on a dry run."
+        failed:
+          type: integer
+          description: "Users whose deletion failed; the next run retries them."
+        dryRun:
+          type: boolean
+          description: "True when no deletion was attempted."
+        reason:
+          type: string
+          description: >
+            Present on `skipped` and `failed`. On a skip it is the text
+            `another invocation holds the sweep lease`. Otherwise it is a short
+            code, never an exception message, for example
+            `sweep-lease-unavailable` or `inactive-sweep-failed`.
+        leaseExpiresInSeconds:
+          type: integer
+          description: "Present on a skip: seconds until the held lease expires, or -1 when it has no TTL"
       required: ["outcome"]
     RefreshUserResult:
       type: object

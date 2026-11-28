@@ -361,6 +361,7 @@ Cards are stored per profile. A link you build by hand never changes, and the li
 | `QSTASH_URL`, `QSTASH_DEV`, `QSTASH_DEV_PORT` | Optional QStash overrides for local work |
 | `CRON_SECRET` | Authenticates the cron endpoints |
 | `CRON_SECRET_DEV_BYPASS` | Accepts unauthenticated cron calls in development |
+| `INACTIVE_SWEEP_DELETE` | Enables deletion in the daily inactive-user sweep; unset means the sweep only reports |
 | `NEXT_PUBLIC_SITE_URL` | Public site origin, used in metadata and the sitemap |
 | `NEXT_PUBLIC_API_URL` | API origin used by the app |
 | `NEXT_PUBLIC_APP_URL` | Canonical app origin, takes precedence for CORS |
@@ -381,7 +382,7 @@ Cards are stored per profile. A link you build by hand never changes, and the li
 | `/api/convert` | POST | Convert an SVG into a PNG or WebP data URL |
 | `/api/anilist` | POST | Proxy one of the two GraphQL queries the generator sends |
 
-The cron endpoints under `/api/cron` are internal and require `CRON_SECRET`.
+The cron endpoints under `/api/cron` are internal and require `CRON_SECRET`. The inactive-user sweep runs as a dry run unless `INACTIVE_SWEEP_DELETE=true`, and its `dryRun` query parameter overrides that setting for one request.
 
 > [!NOTE]
 > The card endpoint allows 150 requests per 10 seconds per IP address. When a request fails, the endpoint still answers with an SVG, and the error message is drawn inside that image, so a broken embed shows a short explanation instead of a broken image icon.
