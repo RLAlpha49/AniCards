@@ -356,7 +356,6 @@ Cards are stored per profile. A link you build by hand never changes, and the li
 
 | Variable | Purpose |
 | --- | --- |
-| `ANILIST_TOKEN` | Optional AniList GraphQL token for the proxy route |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Redis connection |
 | `QSTASH_TOKEN` | Applies refresh schedules and publishes refresh messages |
 | `QSTASH_URL`, `QSTASH_DEV`, `QSTASH_DEV_PORT` | Optional QStash overrides for local work |
@@ -380,7 +379,7 @@ Cards are stored per profile. A link you build by hand never changes, and the li
 | `/api/store-users` | POST | Save a profile |
 | `/api/store-cards` | POST | Save a card configuration |
 | `/api/convert` | POST | Convert an SVG into a PNG or WebP data URL |
-| `/api/anilist` | POST | Proxy a GraphQL request to AniList |
+| `/api/anilist` | POST | Proxy one of the two GraphQL queries the generator sends |
 
 The cron endpoints under `/api/cron` are internal and require `CRON_SECRET`.
 

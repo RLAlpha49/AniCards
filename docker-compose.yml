@@ -76,7 +76,6 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: development
-      ANILIST_TOKEN: ""
       CRON_SECRET: ""
       VERCEL_AUTOMATION_BYPASS_SECRET: ""
       VERCEL: ""

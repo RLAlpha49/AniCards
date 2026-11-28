@@ -31,11 +31,12 @@ tags:
 paths:
   /api/anilist:
     post:
-      summary: "Proxy AniList GraphQL request"
+      summary: "Proxy one of the two AniList GraphQL queries the generator sends"
       tags:
         - "anilist"
+      description: "Forwards `USER_ID_QUERY` or `USER_STATS_QUERY` from `src/lib/anilist/queries.ts` to AniList and returns its `data`. The document must match one of the two, with whitespace ignored; anything else answers 400. The route sends no AniList token, so it can only read what an anonymous caller can read."
       requestBody:
-        description: "GraphQL POST payload to forward to AniList. Provide a GraphQL query string and optional variables object."
+        description: "GraphQL POST payload to forward to AniList. `query` must be one of the two allowlisted documents; `variables` is optional."
         required: true
         content:
           application/json:
@@ -59,6 +60,15 @@ paths:
                     User:
                       id: 1234
                       name: "sampleuser"
+        "400":
+          description: "The `query` field is missing or is not one of the allowlisted documents."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+              examples:
+                unsupportedOperation:
+                  value: { error: "Unsupported GraphQL operation" }
         "429":
           description: "Rate-limited (this can be simulated in development by X-Test-Status header)."
           content:

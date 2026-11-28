@@ -14,6 +14,7 @@ import { sharedRatelimitMockLimit } from "@tests/unit/__setup__";
 process.env.NEXT_PUBLIC_APP_URL = "http://localhost";
 
 import { POST, OPTIONS } from "@/app/api/anilist/route";
+import { USER_ID_QUERY, USER_STATS_QUERY } from "@/lib/anilist/queries";
 
 /**
  * Local endpoint used to build requests against the AniList proxy during tests.
@@ -22,10 +23,10 @@ import { POST, OPTIONS } from "@/app/api/anilist/route";
 const BASE_URL = "http://localhost/api/anilist";
 
 /**
- * GraphQL query string used when a test does not provide a custom query.
+ * The stats document the app itself sends, which the route forwards.
  * @source
  */
-const DEFAULT_QUERY = "query GetUserStats { dummyField }";
+const DEFAULT_QUERY = USER_STATS_QUERY;
 
 /**
  * Default set of variables accompanying the default query.
@@ -64,13 +65,8 @@ function createAniListRequest(
 /**
  * Sets up environment variables for tests
  */
-function setupEnvironment(nodeEnv: string, includeToken = false) {
+function setupEnvironment(nodeEnv: string) {
   (process.env as Record<string, string>).NODE_ENV = nodeEnv;
-  if (includeToken) {
-    process.env.ANILIST_TOKEN = "dummy-token";
-  } else {
-    delete process.env.ANILIST_TOKEN;
-  }
 }
 
 /**
@@ -203,7 +199,7 @@ describe("AniList API Proxy Endpoint", () => {
     });
 
     it("should not simulate errors in production mode", async () => {
-      setupEnvironment("production", true);
+      setupEnvironment("production");
 
       const requestBody = createGraphQLBody();
       const request = createAniListRequest(
@@ -226,7 +222,7 @@ describe("AniList API Proxy Endpoint", () => {
 
   describe("Successful Requests", () => {
     it("should forward request and return JSON data on successful AniList response", async () => {
-      setupEnvironment("production", true);
+      setupEnvironment("production");
 
       const requestBody = createGraphQLBody();
       const request = createAniListRequest({}, requestBody);
@@ -243,27 +239,9 @@ describe("AniList API Proxy Endpoint", () => {
       await expectResponse(response, 200, mockData.data);
     });
 
-    it("should include AniList token in Authorization header when present", async () => {
-      setupEnvironment("production", true);
-
-      const requestBody = createGraphQLBody();
-      const request = createAniListRequest({}, requestBody);
-
-      mockFetchResponse({ data: { user: "testUser" } });
-
-      await POST(request);
-
-      const fetchCall = (globalThis.fetch as unknown as ReturnType<typeof mock>)
-        .mock.calls[0];
-      const fetchOptions = fetchCall[1] as Record<string, unknown>;
-      expect(fetchOptions.headers).toHaveProperty(
-        "Authorization",
-        "Bearer dummy-token",
-      );
-    });
-
-    it("should not include Authorization header when token is not set", async () => {
-      setupEnvironment("production", false);
+    it("should not forward an AniList token even when one is configured", async () => {
+      setupEnvironment("production");
+      process.env.ANILIST_TOKEN = "dummy-token";
 
       const requestBody = createGraphQLBody();
       const request = createAniListRequest({}, requestBody);
@@ -279,7 +257,7 @@ describe("AniList API Proxy Endpoint", () => {
     });
 
     it("should track analytics for successful requests", async () => {
-      setupEnvironment("production", true);
+      setupEnvironment("production");
 
       const requestBody = createGraphQLBody();
       const request = createAniListRequest({}, requestBody);
@@ -293,7 +271,7 @@ describe("AniList API Proxy Endpoint", () => {
     });
 
     it("should log rate limit headers when present in response", async () => {
-      setupEnvironment("production", true);
+      setupEnvironment("production");
 
       const requestBody = createGraphQLBody();
       const request = createAniListRequest({}, requestBody);
@@ -316,7 +294,7 @@ describe("AniList API Proxy Endpoint", () => {
     });
 
     it("should log slow requests when duration exceeds 1000ms", async () => {
-      setupEnvironment("production", true);
+      setupEnvironment("production");
 
       const requestBody = createGraphQLBody();
       const request = createAniListRequest({}, requestBody);
@@ -344,7 +322,7 @@ describe("AniList API Proxy Endpoint", () => {
 
   describe("Origin Validation", () => {
     it("should reject cross-origin requests in production when origin differs", async () => {
-      setupEnvironment("production", true);
+      setupEnvironment("production");
 
       const requestBody = createGraphQLBody();
       const request = createAniListRequest(
@@ -364,7 +342,7 @@ describe("AniList API Proxy Endpoint", () => {
     });
 
     it("should accept requests with matching origin in production", async () => {
-      setupEnvironment("production", true);
+      setupEnvironment("production");
 
       const requestBody = createGraphQLBody();
       const request = createAniListRequest(
@@ -383,7 +361,7 @@ describe("AniList API Proxy Endpoint", () => {
 
   describe("AniList Error Responses", () => {
     it("should handle GraphQL errors in response", async () => {
-      setupEnvironment("production", true);
+      setupEnvironment("production");
 
       const requestBody = createGraphQLBody();
       const request = createAniListRequest({}, requestBody);
@@ -397,7 +375,7 @@ describe("AniList API Proxy Endpoint", () => {
     });
 
     it("should handle non-ok HTTP responses from AniList", async () => {
-      setupEnvironment("production", true);
+      setupEnvironment("production");
 
       const requestBody = createGraphQLBody();
       const request = createAniListRequest({}, requestBody);
@@ -416,7 +394,7 @@ describe("AniList API Proxy Endpoint", () => {
     });
 
     it("should handle 400 Bad Request from AniList", async () => {
-      setupEnvironment("production", true);
+      setupEnvironment("production");
 
       const requestBody = createGraphQLBody();
       const request = createAniListRequest({}, requestBody);
@@ -431,7 +409,7 @@ describe("AniList API Proxy Endpoint", () => {
     });
 
     it("should handle 401 Unauthorized from AniList", async () => {
-      setupEnvironment("production", true);
+      setupEnvironment("production");
 
       const requestBody = createGraphQLBody();
       const request = createAniListRequest({}, requestBody);
@@ -444,7 +422,7 @@ describe("AniList API Proxy Endpoint", () => {
     });
 
     it("should handle 403 Forbidden from AniList", async () => {
-      setupEnvironment("production", true);
+      setupEnvironment("production");
 
       const requestBody = createGraphQLBody();
       const request = createAniListRequest({}, requestBody);
@@ -457,7 +435,7 @@ describe("AniList API Proxy Endpoint", () => {
     });
 
     it("should handle 500 Internal Server Error from AniList", async () => {
-      setupEnvironment("production", true);
+      setupEnvironment("production");
 
       const requestBody = createGraphQLBody();
       const request = createAniListRequest({}, requestBody);
@@ -473,7 +451,7 @@ describe("AniList API Proxy Endpoint", () => {
     });
 
     it("should return error with descriptive message on 500 failure", async () => {
-      setupEnvironment("production", true);
+      setupEnvironment("production");
 
       const requestBody = createGraphQLBody();
       const request = createAniListRequest({}, requestBody);
@@ -491,7 +469,7 @@ describe("AniList API Proxy Endpoint", () => {
     });
 
     it("should handle errors gracefully and return them to client", async () => {
-      setupEnvironment("production", true);
+      setupEnvironment("production");
 
       const requestBody = createGraphQLBody();
       const request = createAniListRequest({}, requestBody);
@@ -510,11 +488,10 @@ describe("AniList API Proxy Endpoint", () => {
 
   describe("Request Parsing", () => {
     it("should parse GetUserStats operation and extract userId from variables", async () => {
-      setupEnvironment("production", true);
+      setupEnvironment("production");
 
-      const GET_USER_STATS_QUERY = "query GetUserStats { dummyField }";
       const requestBody = createGraphQLBody(
-        GET_USER_STATS_QUERY,
+        USER_STATS_QUERY,
         DEFAULT_VARIABLES,
       );
       const request = createAniListRequest({}, requestBody);
@@ -528,10 +505,10 @@ describe("AniList API Proxy Endpoint", () => {
     });
 
     it("should parse GetUserId operation and extract userName from variables", async () => {
-      setupEnvironment("production", true);
+      setupEnvironment("production");
 
       const requestBody = createGraphQLBody(
-        "query GetUserId { user { id } }",
+        USER_ID_QUERY,
         GET_USER_ID_VARIABLES,
       );
       const request = createAniListRequest({}, requestBody);
@@ -544,26 +521,45 @@ describe("AniList API Proxy Endpoint", () => {
       expect(response.status).toBe(200);
     });
 
-    it("should handle anonymous operations (query without name)", async () => {
-      setupEnvironment("production", true);
+    it("should reject a document that is not in the allowlist", async () => {
+      setupEnvironment("production");
 
-      const anonQuery = "query { user { id } }";
-      const requestBody = createGraphQLBody(anonQuery);
+      const requestBody = createGraphQLBody(
+        "query { Viewer { id name options { displayAdultContent } } }",
+      );
       const request = createAniListRequest({}, requestBody);
 
-      mockFetchResponse({ data: { user: { id: 1 } } });
+      mockFetchResponse({ data: {} });
 
       const response = await POST(request);
 
-      // Verify operation is processed correctly
-      expect(response.status).toBe(200);
+      await expectResponse(response, 400, {
+        error: "Unsupported GraphQL operation",
+      });
+      // Fetch should not be called because the document never reaches AniList
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+    });
+
+    it("should reject a mutation", async () => {
+      setupEnvironment("production");
+
+      const requestBody = createGraphQLBody(
+        "mutation { ToggleFollow(userId: 0) { id } }",
+      );
+      const request = createAniListRequest({}, requestBody);
+
+      mockFetchResponse({ data: {} });
+
+      const response = await POST(request);
+
+      expect(response.status).toBe(400);
+      expect(globalThis.fetch).not.toHaveBeenCalled();
     });
 
     it("should handle GetUserStats without userId variable", async () => {
-      setupEnvironment("production", true);
+      setupEnvironment("production");
 
-      const GET_USER_STATS_QUERY = "query GetUserStats { dummyField }";
-      const requestBody = createGraphQLBody(GET_USER_STATS_QUERY);
+      const requestBody = createGraphQLBody(USER_STATS_QUERY);
       const request = createAniListRequest({}, requestBody);
 
       mockFetchResponse({ data: { stats: {} } });
@@ -575,9 +571,9 @@ describe("AniList API Proxy Endpoint", () => {
     });
 
     it("should handle GetUserId without userName variable", async () => {
-      setupEnvironment("production", true);
+      setupEnvironment("production");
 
-      const requestBody = createGraphQLBody("query GetUserId { user { id } }");
+      const requestBody = createGraphQLBody(USER_ID_QUERY);
       const request = createAniListRequest({}, requestBody);
 
       mockFetchResponse({ data: { user: { id: 1 } } });
@@ -591,7 +587,7 @@ describe("AniList API Proxy Endpoint", () => {
 
   describe("Network and JSON Parsing Errors", () => {
     it("should handle fetch network errors", async () => {
-      setupEnvironment("production", true);
+      setupEnvironment("production");
 
       const requestBody = createGraphQLBody();
       const request = createAniListRequest({}, requestBody);
@@ -608,7 +604,7 @@ describe("AniList API Proxy Endpoint", () => {
     });
 
     it("should handle invalid JSON in request body", async () => {
-      setupEnvironment("production", true);
+      setupEnvironment("production");
 
       const request = new Request(BASE_URL, {
         method: "POST",
@@ -677,7 +673,7 @@ describe("AniList API Proxy Endpoint", () => {
 
   describe("Rate Limiting", () => {
     it("should handle rate limit rejection from initializeApiRequest", async () => {
-      setupEnvironment("production", true);
+      setupEnvironment("production");
 
       const requestBody = createGraphQLBody();
       const request = createAniListRequest({}, requestBody);
@@ -695,7 +691,7 @@ describe("AniList API Proxy Endpoint", () => {
 
   describe("IP Logging", () => {
     it("should extract and log IP from x-forwarded-for header", async () => {
-      setupEnvironment("production", true);
+      setupEnvironment("production");
 
       const requestBody = createGraphQLBody();
       const request = createAniListRequest(
@@ -712,7 +708,7 @@ describe("AniList API Proxy Endpoint", () => {
     });
 
     it("should default to 127.0.0.1 when x-forwarded-for is not present", async () => {
-      setupEnvironment("production", true);
+      setupEnvironment("production");
 
       const requestBody = createGraphQLBody();
       const request = createAniListRequest({}, requestBody);
@@ -728,7 +724,7 @@ describe("AniList API Proxy Endpoint", () => {
 
   describe("Dev-only Headers", () => {
     it("should include X-Test-Status header in dev mode", async () => {
-      setupEnvironment("development", true);
+      setupEnvironment("development");
 
       const requestBody = createGraphQLBody();
       const request = createAniListRequest(
@@ -747,7 +743,7 @@ describe("AniList API Proxy Endpoint", () => {
     });
 
     it("should not include X-Test-Status header in production", async () => {
-      setupEnvironment("production", true);
+      setupEnvironment("production");
 
       const requestBody = createGraphQLBody();
       const request = createAniListRequest(

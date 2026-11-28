@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { USER_ID_QUERY, USER_STATS_QUERY } from "@/lib/anilist/queries";
 import {
   initializeApiRequest,
   incrementAnalytics,
@@ -19,6 +20,36 @@ const log = createLogger("AniList API");
 interface GraphQLRequest {
   query: string;
   variables?: Record<string, unknown>;
+}
+
+/**
+ * The GraphQL documents this route will forward, compared with whitespace
+ * removed because GraphQL treats it as insignificant.
+ *
+ * The route used to forward any document while attaching `ANILIST_TOKEN`, so
+ * a caller could read the token owner's private data with `Viewer` or run a
+ * mutation as that account. Both documents the app sends are public reads that
+ * need no token, so the route now forwards only these and sends no token at
+ * all. A new operation in the app means adding its document here.
+ * @source
+ */
+const ALLOWED_QUERIES = new Set(
+  [USER_ID_QUERY, USER_STATS_QUERY].map((query) =>
+    query.replaceAll(/\s+/g, ""),
+  ),
+);
+
+/**
+ * Reports whether the request body carries a document the app itself sends.
+ * @param query - `query` field from the request body, which may be any JSON value.
+ * @returns True when the document matches an allowlisted one.
+ * @source
+ */
+function isAllowedQuery(query: unknown): query is string {
+  return (
+    typeof query === "string" &&
+    ALLOWED_QUERIES.has(query.replaceAll(/\s+/g, ""))
+  );
 }
 
 /**
@@ -144,6 +175,10 @@ function createApiError(response: Response, errorData: unknown): Error {
 
 /**
  * Forwards a GraphQL payload to AniList, including dev-only headers when requested.
+ *
+ * No authorization header is attached. AniList's rate limit is per address, not
+ * per account, so a token bought no extra budget, and forwarding one let any
+ * caller act as its owner.
  * @param requestData - The GraphQL query and variables to send.
  * @param request - Original request used to mirror test headers in development.
  * @returns A promise that resolves to AniList's data payload.
@@ -158,10 +193,6 @@ async function makeAniListRequest(
     "Content-Type": "application/json",
     Accept: "application/json",
   };
-  const anilistToken = process.env.ANILIST_TOKEN?.trim();
-  if (anilistToken) {
-    headers.Authorization = `Bearer ${anilistToken}`;
-  }
   if (process.env.NODE_ENV === "development") {
     headers["X-Test-Status"] = request.headers.get("X-Test-Status") || "";
   }
@@ -222,6 +253,19 @@ export async function POST(request: Request) {
     log.log(`Incoming request from IP: ${ip}`);
 
     const requestData = (await request.json()) as GraphQLRequest;
+
+    if (!isAllowedQuery(requestData?.query)) {
+      log.warn("Rejected a GraphQL document that is not in the allowlist.");
+      await trackAnalytics(
+        buildAnalyticsMetricKey("anilist_api", "failed_requests"),
+      );
+      return jsonWithCors(
+        { error: "Unsupported GraphQL operation" },
+        request,
+        400,
+      );
+    }
+
     operationInfo = parseOperationInfo(requestData);
 
     log.log(
