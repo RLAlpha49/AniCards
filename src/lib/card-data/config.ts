@@ -1,5 +1,7 @@
 import { clampBorderRadius } from "@/lib/cards/style";
 import { colorPresets } from "@/lib/cards/colour-presets";
+import { isValidHexColor } from "@/lib/color/convert";
+import { validateColorValue } from "@/lib/color/gradients";
 import { StoredCardConfig, CardsRecord, UserRecord } from "@/lib/types/records";
 import { ColorValue } from "@/lib/types/card";
 import { CardDataError, getFavoritesForCardType } from "./validation";
@@ -152,6 +154,49 @@ function applyPresetColorsToConfig(
 }
 
 /**
+ * True when a query value is a colour the renderer can write into SVG safely.
+ *
+ * A colour ends up in a `<style>` block or an attribute, so only the two forms
+ * this API produces are accepted: a hex colour, or a gradient stored as JSON.
+ *
+ * @param value - Raw query string value.
+ * @returns True for a hex colour or a JSON gradient.
+ * @source
+ */
+function isColorParamValue(value: string): boolean {
+  if (isValidHexColor(value)) return true;
+  if (!value.startsWith("{")) return false;
+  try {
+    return validateColorValue(JSON.parse(value));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Reads a colour query parameter, dropping a value that is not a colour.
+ *
+ * The README promises that a value which is not a colour is ignored, and
+ * ignoring it keeps the card renderable with the preset or default palette.
+ * The rejected value is left out of the warning because the caller controls
+ * it and it can carry newlines.
+ *
+ * @param value - Raw query string value.
+ * @param field - Parameter name used in the warning.
+ * @returns The value when it is a colour, otherwise null.
+ * @source
+ */
+function readColorParam(
+  value: string | null | undefined,
+  field: string,
+): string | null {
+  if (!value) return null;
+  if (isColorParamValue(value)) return value;
+  log.warn(`Ignoring ${field}: not a hex colour or gradient`);
+  return null;
+}
+
+/**
  * Applies individual URL color params to config.
  * @source
  */
@@ -164,11 +209,20 @@ function applyUrlColorParams(
     circleColorParam?: string | null;
   },
 ): void {
-  if (params.titleColorParam) config.titleColor = params.titleColorParam;
-  if (params.backgroundColorParam)
-    config.backgroundColor = params.backgroundColorParam;
-  if (params.textColorParam) config.textColor = params.textColorParam;
-  if (params.circleColorParam) config.circleColor = params.circleColorParam;
+  const titleColor = readColorParam(params.titleColorParam, "titleColor");
+  if (titleColor) config.titleColor = titleColor;
+
+  const backgroundColor = readColorParam(
+    params.backgroundColorParam,
+    "backgroundColor",
+  );
+  if (backgroundColor) config.backgroundColor = backgroundColor;
+
+  const textColor = readColorParam(params.textColorParam, "textColor");
+  if (textColor) config.textColor = textColor;
+
+  const circleColor = readColorParam(params.circleColorParam, "circleColor");
+  if (circleColor) config.circleColor = circleColor;
 }
 
 /**
@@ -281,7 +335,8 @@ function applyBorderOverrides(
     params.borderColorParam !== null &&
     params.borderColorParam !== undefined
   ) {
-    config.borderColor = params.borderColorParam || undefined;
+    config.borderColor =
+      readColorParam(params.borderColorParam, "borderColor") ?? undefined;
   }
   if (
     params.borderRadiusParam !== null &&
