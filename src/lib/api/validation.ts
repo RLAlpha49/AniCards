@@ -15,6 +15,15 @@ import { displayNames, isValidCardType } from "@/lib/card-data/validation";
 import { logWith } from "@/lib/log";
 import { ApiError } from "@/lib/api/errors";
 import { apiJsonHeaders, jsonWithCors } from "@/lib/api/http";
+import { isValidUsername } from "@/lib/usernames";
+
+/**
+ * Re-exported so the API keeps a single import for the rule the store
+ * endpoints apply. The definition lives in `lib/usernames.ts` because the user
+ * page needs the same rule and cannot load this module.
+ * @source
+ */
+export { isValidUsername };
 
 /**
  * Validates the payload for the store-users endpoint including userId,
@@ -57,22 +66,6 @@ export function validateUserData(
   }
 
   return null;
-}
-
-/**
- * Validates a username string following project constraints: length,
- * permitted characters, and trimming. Used by both GET and POST paths.
- * @param value - Username value to validate.
- * @returns True if the username is valid.
- * @source
- */
-export function isValidUsername(value: unknown): boolean {
-  if (value === undefined || value === null) return false;
-  if (typeof value !== "string") return false;
-  const trimmed = value.trim();
-  if (trimmed.length === 0 || trimmed.length > 100) return false;
-  // Only allow letters, numbers, underscores, hyphens and whitespace inside usernames.
-  return /^[a-zA-Z0-9_\-\s]*$/.test(trimmed);
 }
 
 /**

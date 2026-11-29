@@ -15,6 +15,7 @@ import {
 } from "@/lib/cards/urls";
 import { buildCardVersion } from "@/lib/cards/version";
 import type { ColorValue } from "@/lib/types/card";
+import { isValidUsername } from "@/lib/usernames";
 import { UserMasthead } from "./UserMasthead";
 import { SavedCardSet } from "./SavedCardSet";
 import { SavedCardClosing, SavedCardGuide } from "./SavedCardGuide";
@@ -222,17 +223,6 @@ async function fetchCardsForUserId(
 const isValidUserId = (userId: string | null): userId is string => {
   if (!userId) return false;
   return /^\d+$/.test(userId);
-};
-
-/**
- * Narrowing helper that checks whether the username matches expected AniList username patterns.
- * @param username - The candidate username string or null.
- * @returns True if username is valid.
- * @source
- */
-const isValidUsername = (username: string | null): username is string => {
-  if (!username) return false;
-  return /^[a-zA-Z0-9_-]{2,}$/.test(username);
 };
 
 /**

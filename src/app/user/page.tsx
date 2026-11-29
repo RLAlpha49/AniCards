@@ -5,6 +5,7 @@ import {
   seoConfigs,
   SITE_URL,
 } from "@/lib/seo";
+import { isValidUsername } from "@/lib/usernames";
 import { UserPageClient, UserPageState } from "@/components/user";
 import { PaperSurface } from "@/components/primitives";
 
@@ -34,7 +35,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { username } = await searchParams;
 
-  if (username) {
+  /* The search parameter is whatever the visitor typed. A handle the API would
+     reject is not a profile, so it must not reach the title, the description,
+     or the canonical URL: an unbounded string there makes the tab unreadable
+     and is the one place the page echoed the raw value to a crawler. Anything
+     that fails the rule falls back to the page's own metadata. */
+  if (username && isValidUsername(username)) {
     return createMetadata({
       title: `${username}'s AniList Stat Cards - AniCards`,
       description: `The AniList stat cards saved for ${username}: download the set, copy a card's link, or embed it on a profile.`,
