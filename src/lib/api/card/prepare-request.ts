@@ -13,7 +13,7 @@
  * @source
  */
 
-import { CARD_REGISTRY } from "@/lib/cards/registry";
+import { CARD_REGISTRY, hasCardVariation } from "@/lib/cards/registry";
 import {
   fetchUserData,
   fetchUserDataForCard,
@@ -160,11 +160,33 @@ export function extractAndValidateParams(
     }
   }
 
-  const [baseCardType] = cardType.split("-");
+  // A card type may carry one variation suffix, for example
+  // `animeStats-vertical`. The suffix selects the layout, so an unknown one is
+  // rejected instead of being split off and ignored: answering with the default
+  // layout would silently render something other than what was asked for.
+  const separator = cardType.indexOf("-");
+  const baseCardType =
+    separator === -1 ? cardType : cardType.slice(0, separator);
+  const suffixVariation =
+    separator === -1 ? null : cardType.slice(separator + 1);
+
   if (!ALLOWED_CARD_TYPES.has(baseCardType)) {
     log.warn(`Invalid card type: ${cardType}`);
     return {
       error: { message: "Client Error: Invalid card type", status: 400 },
+    };
+  }
+
+  if (
+    suffixVariation !== null &&
+    !hasCardVariation(baseCardType, suffixVariation)
+  ) {
+    log.warn(`Invalid card type suffix: ${cardType}`);
+    return {
+      error: {
+        message: "Client Error: Invalid card type suffix",
+        status: 400,
+      },
     };
   }
 
@@ -175,7 +197,9 @@ export function extractAndValidateParams(
       cardType,
       numericUserId,
       baseCardType,
-      variationParam: searchParams.get("variation"),
+      // The `variation` parameter wins over the suffix. An empty value is
+      // treated as absent, so `?variation=` cannot erase a valid suffix.
+      variationParam: searchParams.get("variation") || suffixVariation,
       showFavoritesParam: searchParams.get("showFavorites"),
       statusColorsParam: searchParams.get("statusColors"),
       piePercentagesParam: searchParams.get("piePercentages"),

@@ -83,7 +83,7 @@ That URL returns an SVG image. Drop it into Markdown, HTML, or any field that ac
 
 | Parameter | Required | What it does |
 | --- | --- | --- |
-| `cardType` | Yes | Card to draw, for example `animeStats` or `mangaGenres`. See [card types](#card-types). |
+| `cardType` | Yes | Card to draw, for example `animeStats` or `mangaGenres`. See [card types](#card-types). A variation may be appended with a hyphen, as in `animeStats-vertical`; a variation the card does not offer is rejected. |
 | `userId` | One of these | AniList numeric user ID, for example `542244`. |
 | `userName` | One of these | AniList username, for example `Alpha49`. If you send both, `userId` wins. |
 | `variation` | No | Layout to use. Valid values depend on the card type. An unknown value falls back to the card's default layout. |

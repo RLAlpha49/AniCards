@@ -568,3 +568,26 @@ export const CARD_BY_ID: ReadonlyMap<CardId, CardEntry> = new Map(
 export function hasCardId(candidate: unknown): candidate is CardId {
   return typeof candidate === "string" && CARD_BY_ID.has(candidate as CardId);
 }
+
+/**
+ * Returns whether a card declares a variation.
+ *
+ * The registry is the source of truth for the layouts a card can draw, so a
+ * caller holding a card id and a candidate variation can decide whether the
+ * pair is renderable without importing the renderer.
+ *
+ * @param cardId - Candidate card id, for example an untrusted query parameter.
+ * @param variation - Candidate variation name, for example `pie`.
+ * @returns true when the card declares that variation, false otherwise.
+ * @source
+ */
+export function hasCardVariation(cardId: unknown, variation: unknown): boolean {
+  if (typeof variation !== "string" || !hasCardId(cardId)) return false;
+  const card = CARD_BY_ID.get(cardId);
+  if (!card) return false;
+  return card.variations.some((entry) =>
+    typeof entry === "string"
+      ? entry === variation
+      : entry.variation === variation,
+  );
+}

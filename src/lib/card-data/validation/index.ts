@@ -20,7 +20,11 @@ import type {
 import type { ErrorCategory, RecoverySuggestion } from "@/lib/error-messages";
 import { getErrorDetails } from "@/lib/error-messages";
 import { isValidTimestamp } from "@/lib/cards/version";
-import { CARD_REGISTRY, hasCardId } from "@/lib/cards/registry";
+import {
+  CARD_REGISTRY,
+  hasCardId,
+  hasCardVariation,
+} from "@/lib/cards/registry";
 
 import { isObject, normalizePage } from "./validation-primitives";
 import { normalizeStatBlock } from "./validation-stats";
@@ -108,18 +112,21 @@ export const displayNames: Record<string, string> = Object.fromEntries(
 
 /**
  * Returns whether the provided card type string corresponds to a supported
- * base card type. Accepts values with optional suffix variants (e.g.
- * "animeStats-vertical") and validates against the server-known
- * `displayNames` mapping.
+ * card type and, when it carries a suffix variant (e.g. "animeStats-vertical"),
+ * whether that variant is one the card declares.
  * @param candidate - Card type string to validate.
- * @returns true when the base card type is supported, false otherwise.
+ * @returns true when the base card type and any suffix are supported.
  */
 export function isValidCardType(candidate: unknown): boolean {
   if (typeof candidate !== "string" || candidate.trim().length === 0) {
     return false;
   }
-  const [base] = candidate.split("-");
-  return hasCardId(base);
+  const separator = candidate.indexOf("-");
+  if (separator === -1) return hasCardId(candidate);
+  const base = candidate.slice(0, separator);
+  return (
+    hasCardId(base) && hasCardVariation(base, candidate.slice(separator + 1))
+  );
 }
 
 /**

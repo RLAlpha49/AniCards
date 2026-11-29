@@ -174,7 +174,7 @@ paths:
                 "tagDiversity",
                 "studioCollaboration",
               ]
-          description: "Card type to draw. These are every id in `CARD_REGISTRY`. The value may optionally carry a suffix variation separated with a hyphen, for example 'animeStats-vertical'; the server reads only the part before the hyphen."
+          description: "Card type to draw. These are every id in `CARD_REGISTRY`. The value may optionally carry a variation suffix separated with a hyphen, for example 'animeStats-vertical'; the suffix selects the layout, exactly as a `variation` parameter would, and a suffix the card does not declare is rejected with `400`. When both are present, `variation` wins."
         - in: query
           name: variation
           required: false
@@ -321,7 +321,7 @@ paths:
                 basicSvg:
                   value: '<?xml version="1.0" encoding="UTF-8"?><svg width="400" height="100"><rect width="100%" height="100%" fill="#2b2b2b"/><text x="50%" y="50%" fill="#e2e8f0" text-anchor="middle" dominant-baseline="central">Sample AniCards SVG</text></svg>'
         "400":
-          description: "Client error (missing/invalid parameters). The response is an error SVG with an error message inside."
+          description: "Client error (missing/invalid parameters, or an unknown card type suffix). The response is an error SVG with an error message inside."
           content:
             image/svg+xml:
               schema:
@@ -330,6 +330,8 @@ paths:
               examples:
                 missingParam:
                   value: '<?xml version="1.0"?><svg><text>Client Error: Missing parameter: userId</text></svg>'
+                invalidSuffix:
+                  value: '<?xml version="1.0"?><svg><text>Client Error: Invalid card type suffix</text></svg>'
         "404":
           description: "User or stored card not found; returns an SVG with not found message (404)."
           content:

@@ -485,9 +485,12 @@ export function processCardConfig(
 } {
   const { cardType, baseCardType } = params;
 
-  const cardConfig = cardDoc.cards.find(
-    (c: StoredCardConfig) => c.cardName === cardType,
-  );
+  // A request may name the card with a variation suffix (`animeStats-vertical`)
+  // while the stored record is keyed by the bare id, so fall back to the base
+  // type when the exact name is absent.
+  const cardConfig =
+    cardDoc.cards.find((c: StoredCardConfig) => c.cardName === cardType) ??
+    cardDoc.cards.find((c: StoredCardConfig) => c.cardName === baseCardType);
   if (!cardConfig) {
     throw new CardDataError(
       "Not Found: Card config not found. Try to regenerate the card.",
