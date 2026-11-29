@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { DarkModeToggle } from "@/components/theme";
 import { MastheadMenu, MastheadNav } from "./MastheadNav";
@@ -9,25 +8,14 @@ import { cn } from "@/lib/cn";
 /**
  * Application header that anchors to the top of the viewport.
  * - Holds the brand, the masthead navigation, and the dark mode toggle.
- * - Uses a mount check to avoid server/client rendering mismatch.
+ * - Renders the same markup on the server and the client, so the navigation is
+ *   available without JavaScript; the theme toggle defers itself instead.
  * - Adopts the paper palette on the home page and keeps the default glass
  *   treatment everywhere else.
  * @returns A fixed header element.
  * @source
  */
 export default function Header() {
-  // Prevent layout mismatch between server and client by deferring rendering
-  // until the component mounts on the client.
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) {
-    return null;
-  }
-
   return (
     <header
       className={cn(

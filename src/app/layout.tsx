@@ -9,7 +9,6 @@ import { GithubCorner, LayoutShell } from "@/components/layout";
 import { AnalyticsProvider, GoogleAnalytics } from "@/components/analytics";
 import { CustomScrollbar } from "@/components/primitives";
 import { ErrorBoundary } from "@/components/feedback";
-import { Suspense } from "react";
 import { generateMetadata as createMetadata } from "@/lib/seo";
 import { generateStructuredData, generateJsonLd } from "@/lib/structured-data";
 import { cn } from "@/lib/cn";
@@ -113,17 +112,15 @@ export default async function RootLayout({
           />
         )}
         <Providers nonce={nonce}>
-          <Suspense fallback={<div>Loading...</div>}>
-            <AnalyticsProvider>
-              <ErrorBoundary>
-                <LayoutShell>
-                  <GithubCorner />
-                  <CustomScrollbar />
-                  {children}
-                </LayoutShell>
-              </ErrorBoundary>
-            </AnalyticsProvider>
-          </Suspense>
+          <AnalyticsProvider>
+            <ErrorBoundary>
+              <LayoutShell>
+                <GithubCorner />
+                <CustomScrollbar />
+                {children}
+              </LayoutShell>
+            </ErrorBoundary>
+          </AnalyticsProvider>
           {isVercelDeployment && <Analytics />}
           {isVercelDeployment && <SpeedInsights />}
         </Providers>
