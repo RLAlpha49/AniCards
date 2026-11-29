@@ -97,15 +97,25 @@ type ApiCards = {
  * Fetch JSON from the given URL and perform minimal validation for 'user' or 'cards'.
  * Errors are reported via the provided setError callback and null is returned
  * to indicate failure.
+ *
+ * @param url - Endpoint to read.
+ * @param kind - Which record the response should hold.
+ * @param setErrorCallback - Reports a failure to the page.
+ * @param absentOn404 - Reports a 404 as an absent record instead of an error.
+ *   A caller with a panel for a record that does not exist passes true: a 404
+ *   answers "no such profile", and retrying it cannot succeed.
  */
 async function fetchJsonWithValidation<T>(
   url: string,
   kind: "user" | "cards",
   setErrorCallback: (v: string | null) => void,
+  absentOn404 = false,
 ): Promise<T | null> {
   try {
     const res = await fetch(url);
     const payload = await parseResponsePayload(res);
+
+    if (res.status === 404 && absentOn404) return null;
 
     if (!res.ok) {
       const bodyMsg = getResponseErrorMessage(res, payload);
@@ -154,6 +164,10 @@ const ignoreError = (): void => {};
 
 /**
  * Fetch a user by numeric id.
+ *
+ * The page shows its own not-found panel when no record comes back, so a 404
+ * is left out of the error state: an id nobody generated a set for is not a
+ * failure and retrying it cannot help. Every other status is still an error.
  */
 async function fetchUserById(
   userId: string,
@@ -163,11 +177,15 @@ async function fetchUserById(
     `/api/get-user?userId=${userId}&parts=${USER_PAGE_PARTS}`,
     "user",
     setErrorCallback,
+    true,
   );
 }
 
 /**
  * Fetch a user by username.
+ *
+ * A handle that resolves to no record is reported the same way as an unknown
+ * id: the page shows what it shows for a profile that does not exist.
  */
 async function fetchUserByUsername(
   username: string,
@@ -177,6 +195,7 @@ async function fetchUserByUsername(
     `/api/get-user?username=${encodeURIComponent(username)}&parts=${USER_PAGE_PARTS}`,
     "user",
     setErrorCallback,
+    true,
   );
 }
 
