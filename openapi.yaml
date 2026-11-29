@@ -101,41 +101,80 @@ paths:
       parameters:
         - in: query
           name: userId
-          required: true
+          required: false
           schema:
             type: integer
             minimum: 1
-          description: "AniList numeric user ID to render the card for."
+          description: "AniList numeric user ID to render the card for. Send this or `userName`. When both are present, `userId` wins."
+        - in: query
+          name: userName
+          required: false
+          schema:
+            type: string
+          description: "AniList username, resolved to a numeric ID through the username index. Send this or `userId`."
         - in: query
           name: cardType
           required: true
           schema:
             type: string
-            description: "Base card type; may optionally include a suffix variant separated with a hyphen. Example: 'animeStats' or 'animeStats-vertical'"
             enum:
               [
                 "animeStats",
-                "socialStats",
                 "mangaStats",
+                "socialStats",
+                "profileOverview",
+                "animeMangaOverview",
                 "animeGenres",
                 "animeTags",
                 "animeVoiceActors",
                 "animeStudios",
                 "animeStaff",
+                "animeStatusDistribution",
+                "animeFormatDistribution",
+                "animeSourceMaterialDistribution",
+                "animeSeasonalPreference",
+                "animeCountry",
+                "animeScoreDistribution",
+                "animeYearDistribution",
+                "animeEpisodeLengthPreferences",
+                "animeGenreSynergy",
                 "mangaGenres",
                 "mangaTags",
                 "mangaStaff",
-                "animeStatusDistribution",
                 "mangaStatusDistribution",
-                "animeFormatDistribution",
                 "mangaFormatDistribution",
-                "animeScoreDistribution",
-                "mangaScoreDistribution",
-                "animeYearDistribution",
-                "mangaYearDistribution",
-                "animeCountry",
                 "mangaCountry",
+                "mangaScoreDistribution",
+                "mangaYearDistribution",
+                "activityHeatmap",
+                "recentActivitySummary",
+                "recentActivityFeed",
+                "activityStreaks",
+                "topActivityDays",
+                "socialMilestones",
+                "reviewStats",
+                "seasonalViewingPatterns",
+                "favoritesSummary",
+                "favoritesGrid",
+                "statusCompletionOverview",
+                "milestones",
+                "personalRecords",
+                "planningBacklog",
+                "mostRewatched",
+                "currentlyWatchingReading",
+                "droppedMedia",
+                "scoreCompareAnimeManga",
+                "countryDiversity",
+                "genreDiversity",
+                "formatPreferenceOverview",
+                "releaseEraPreference",
+                "startYearMomentum",
+                "lengthPreference",
+                "tagCategoryDistribution",
+                "tagDiversity",
+                "studioCollaboration",
               ]
+          description: "Card type to draw. These are every id in `CARD_REGISTRY`. The value may optionally carry a suffix variation separated with a hyphen, for example 'animeStats-vertical'; the server reads only the part before the hyphen."
         - in: query
           name: variation
           required: false
@@ -162,8 +201,52 @@ paths:
                 "fire",
                 "combined",
                 "split",
+                "staff",
+                "studios",
               ]
-          description: "Optional rendering variation; also settable inside stored card configuration."
+          description: "Optional rendering variation; also settable inside stored card configuration. An unknown value falls back to the card's default layout."
+        - in: query
+          name: colorPreset
+          required: false
+          schema:
+            type: string
+          description: "Named palette from the preset list in `README.md`. `custom` draws from the card configuration stored for the user. A name that is not in the list adds no colors, so the stored or default colors apply."
+        - in: query
+          name: titleColor
+          required: false
+          schema:
+            type: string
+          description: "Hex color with the leading `#` written as `%23`, or a JSON gradient definition. A value that is neither is ignored, and the preset or stored color applies."
+        - in: query
+          name: backgroundColor
+          required: false
+          schema:
+            type: string
+          description: "Hex color with the leading `#` written as `%23`, or a JSON gradient definition. A value that is neither is ignored, and the preset or stored color applies."
+        - in: query
+          name: textColor
+          required: false
+          schema:
+            type: string
+          description: "Hex color with the leading `#` written as `%23`, or a JSON gradient definition. A value that is neither is ignored, and the preset or stored color applies."
+        - in: query
+          name: circleColor
+          required: false
+          schema:
+            type: string
+          description: "Hex color with the leading `#` written as `%23`, or a JSON gradient definition. A value that is neither is ignored, and the preset or stored color applies."
+        - in: query
+          name: borderColor
+          required: false
+          schema:
+            type: string
+          description: "Border stroke color, in the same forms as `titleColor`."
+        - in: query
+          name: borderRadius
+          required: false
+          schema:
+            type: string
+          description: "Corner radius in pixels, from 0 to 100. A value outside the range is clamped and a non-numeric value is ignored."
         - in: query
           name: showFavorites
           required: false
@@ -182,6 +265,18 @@ paths:
           schema:
             type: boolean
           description: "When true and rendering a pie variant, shows percentage labels on the pie slices."
+        - in: query
+          name: gridCols
+          required: false
+          schema:
+            type: string
+          description: "Column count for the `favoritesGrid` card. Values are clamped to 1 to 5. The default is 3."
+        - in: query
+          name: gridRows
+          required: false
+          schema:
+            type: string
+          description: "Row count for the `favoritesGrid` card. Values are clamped to 1 to 5. The default is 3."
         - in: query
           name: _t
           required: false
@@ -289,7 +384,7 @@ paths:
                     userId: 12345
                     updatedAt: "2025-01-01T12:00:00.000Z"
                     cards:
-                      - cardName: "animeOverview"
+                      - cardName: "animeStats"
                         variation: "default"
                         titleColor: "#ffffff"
                         backgroundColor: "#0f172a"
@@ -818,7 +913,7 @@ paths:
                   userId: 12345
                   statsData: { User: { stats: {} } }
                   cards:
-                    - cardName: "animeOverview"
+                    - cardName: "animeStats"
                       variation: "default"
                       titleColor: "#fff"
                       backgroundColor: "#0f172a"
@@ -1076,10 +1171,12 @@ components:
               "fire",
               "combined",
               "split",
+              "staff",
+              "studios",
             ]
         cardName:
           type: string
-          description: "Unique name for the card template (used as identifier)"
+          description: "Card type id from the `cardType` enum of `/api/card`"
         titleColor:
           type: string
           description: "Hex or gradient defining the title color"
@@ -1125,7 +1222,7 @@ components:
         userId: 12345
         updatedAt: "2025-01-01T12:00:00.000Z"
         cards:
-          - cardName: "mangaOverview"
+          - cardName: "mangaStats"
             variation: "default"
             titleColor: "#ffffff"
             backgroundColor: "#0f172a"
