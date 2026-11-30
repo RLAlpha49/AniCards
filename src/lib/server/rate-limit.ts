@@ -3,6 +3,12 @@
  *
  * A lazily created limiter and a bounded in-memory cache, so a burst of
  * requests from one address shares a single limiter instance.
+ *
+ * A check fails open: when the limiter cannot be reached, the request is
+ * allowed and the failure is logged. Redis is not the resource these endpoints
+ * serve, so an unreachable limiter must not turn every rate-limited route into
+ * a 500. The SDK's own `timeout` cannot stand in for this, because a refused
+ * connection rejects instead of hanging and `Promise.race` rethrows it.
  * @source
  */
 import { NextResponse, after } from "next/server";
@@ -141,6 +147,10 @@ export function createRateLimiter(options?: {
  *
  * The limiter itself runs without the SDK's analytics stream, so a check costs
  * one command instead of three. See {@link ratelimit} for why.
+ *
+ * A limiter that cannot be reached fails open, so the caller gets `null` and
+ * the request continues. The failure is logged at error level. See the module
+ * docs for why this is preferred to a 5xx.
  * @param ip - IP address to check.
  * @param endpointName - Friendly endpoint name used for logging.
  * @param endpointKey - Stable canonical endpoint key used for analytics metric keys.
@@ -156,7 +166,22 @@ export async function checkRateLimit(
   limiter?: Ratelimit,
 ): Promise<NextResponse<ApiError> | null> {
   const effectiveLimiter = limiter ?? ratelimit;
-  const { success, pending, reason } = await effectiveLimiter.limit(ip);
+  let result;
+  try {
+    result = await effectiveLimiter.limit(ip);
+  } catch (error) {
+    // Failing open keeps the endpoint available while Redis is unreachable.
+    // Nothing was counted for this request, so the next successful check sees
+    // an unchanged window rather than a client that got a free pass forever.
+    logWith(
+      "error",
+      endpointName,
+      `Rate limit unavailable, allowing request from ${ip}:`,
+      error,
+    );
+    return null;
+  }
+  const { success, pending, reason } = result;
   // `pending` is the limiter's own handle on work it started but did not wait
   // for, such as the deny-list refresh it runs when protection is enabled. It
   // resolves immediately while nothing of the kind is in flight, and a
