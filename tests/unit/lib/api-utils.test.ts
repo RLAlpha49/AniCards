@@ -9,6 +9,7 @@ import {
 import {
   createRateLimiter,
   getAllowedApiOrigin,
+  getAllowedCardSvgOrigin,
   getClientIp,
   mgetInBatches,
   scanAllKeys,
@@ -229,6 +230,67 @@ describe("getAllowedApiOrigin", () => {
     });
 
     expect(getAllowedApiOrigin(request)).toBe("https://dev.example");
+  });
+});
+
+describe("getAllowedCardSvgOrigin", () => {
+  const originalCardOrigin = process.env.NEXT_PUBLIC_CARD_SVG_ALLOWED_ORIGIN;
+  const originalAppUrl = process.env.NEXT_PUBLIC_APP_URL;
+  const originalNodeEnv = process.env.NODE_ENV;
+
+  afterEach(() => {
+    (process.env as Record<string, string | undefined>)[
+      "NEXT_PUBLIC_CARD_SVG_ALLOWED_ORIGIN"
+    ] = originalCardOrigin;
+    (process.env as Record<string, string | undefined>)["NEXT_PUBLIC_APP_URL"] =
+      originalAppUrl;
+    (process.env as Record<string, string | undefined>)["NODE_ENV"] =
+      originalNodeEnv;
+  });
+
+  it("should prefer the configured card origin", () => {
+    (process.env as Record<string, string | undefined>)[
+      "NEXT_PUBLIC_CARD_SVG_ALLOWED_ORIGIN"
+    ] = "https://embeds.example";
+
+    const request = new Request("https://api.example/x", {
+      headers: { origin: "https://evil.example" },
+    });
+
+    expect(getAllowedCardSvgOrigin(request)).toBe("https://embeds.example");
+  });
+
+  it("should fall back to anilist.co in production", () => {
+    delete (process.env as Record<string, string | undefined>)[
+      "NEXT_PUBLIC_CARD_SVG_ALLOWED_ORIGIN"
+    ];
+    (process.env as Record<string, string | undefined>)["NODE_ENV"] =
+      "production";
+
+    const request = new Request("https://api.example/x", {
+      headers: { origin: "https://evil.example" },
+    });
+
+    expect(getAllowedCardSvgOrigin(request)).toBe("https://anilist.co");
+  });
+
+  it("should answer with the JSON endpoints' origin outside production", () => {
+    // F12: reflecting any origin here meant a page refused a profile from
+    // `/api/get-user` could still read a rendered card.
+    delete (process.env as Record<string, string | undefined>)[
+      "NEXT_PUBLIC_CARD_SVG_ALLOWED_ORIGIN"
+    ];
+    (process.env as Record<string, string | undefined>)["NEXT_PUBLIC_APP_URL"] =
+      "https://anicards.example";
+    (process.env as Record<string, string | undefined>)["NODE_ENV"] =
+      "development";
+
+    const request = new Request("https://api.example/x", {
+      headers: { origin: "https://evil.example" },
+    });
+
+    expect(getAllowedCardSvgOrigin(request)).toBe(getAllowedApiOrigin(request));
+    expect(getAllowedCardSvgOrigin(request)).toBe("https://anicards.example");
   });
 });
 

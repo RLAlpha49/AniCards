@@ -2267,22 +2267,39 @@ describe("Card SVG Route", () => {
       expect(res.headers.get("Cache-Control")).toContain("must-revalidate");
     });
 
-    it("should set CORS origin from request when in dev", async () => {
-      const cardsData = createMockCardData("animeStats", "default");
-      const userData = createMockUserData(542244, "testUser", {
-        User: { statistics: { anime: {} } },
-      });
-      setupSuccessfulMocks(cardsData, userData);
+    it("should not reflect an origin the deployment does not serve", async () => {
+      // F12: the card endpoint reflected any request origin while the JSON
+      // endpoints answered with the configured one, so one origin got two
+      // answers depending on which endpoint it asked. Both now share a policy.
+      const prevAppUrl = process.env.NEXT_PUBLIC_APP_URL;
+      (process.env as Record<string, string | undefined>)[
+        "NEXT_PUBLIC_APP_URL"
+      ] = "https://anicards.example";
 
-      const req = new Request(
-        createRequestUrl(baseUrl, { userId: "542244", cardType: "animeStats" }),
-        { headers: { origin: "http://example.dev" } },
-      );
-      const res = await GET(req);
+      try {
+        const cardsData = createMockCardData("animeStats", "default");
+        const userData = createMockUserData(542244, "testUser", {
+          User: { statistics: { anime: {} } },
+        });
+        setupSuccessfulMocks(cardsData, userData);
 
-      expect(res.headers.get("Access-Control-Allow-Origin")).toBe(
-        "http://example.dev",
-      );
+        const req = new Request(
+          createRequestUrl(baseUrl, {
+            userId: "542244",
+            cardType: "animeStats",
+          }),
+          { headers: { origin: "https://evil.example" } },
+        );
+        const res = await GET(req);
+
+        expect(res.headers.get("Access-Control-Allow-Origin")).toBe(
+          "https://anicards.example",
+        );
+      } finally {
+        (process.env as Record<string, string | undefined>)[
+          "NEXT_PUBLIC_APP_URL"
+        ] = prevAppUrl;
+      }
     });
 
     it("should use configured NEXT_PUBLIC_CARD_SVG_ALLOWED_ORIGIN when set", async () => {

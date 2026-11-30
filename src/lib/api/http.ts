@@ -93,36 +93,29 @@ export function doesCardSvgOriginVary(): boolean {
 
 /**
  * Determine the Access-Control-Allow-Origin value used by the Card SVG API.
- * Priority: NEXT_PUBLIC_CARD_SVG_ALLOWED_ORIGIN env -> production fallback -> request origin or '*'.
- * This helper centralizes CORS policy and is used by card route header helpers.
- * @param request - Optional Request used to extract the request origin in development.
+ *
+ * Priority: `NEXT_PUBLIC_CARD_SVG_ALLOWED_ORIGIN`, then `https://anilist.co`
+ * in production, then {@link getAllowedApiOrigin}.
+ *
+ * The last branch is shared with the JSON endpoints on purpose. Reflecting any
+ * request origin meant a page on an unrelated site could read a rendered card
+ * while the same page was refused a profile from `/api/get-user`, so one origin
+ * got two answers depending on the endpoint that was asked.
+ *
+ * @param request - The incoming request, used to resolve the origin outside
+ *   production.
+ * @returns The origin to send in `Access-Control-Allow-Origin`.
+ * @source
  */
 export function getAllowedCardSvgOrigin(request?: Request): string {
-  const rawConfigured = process.env.NEXT_PUBLIC_CARD_SVG_ALLOWED_ORIGIN;
-  const configured = normalizeOrigin(rawConfigured);
+  const configured = normalizeOrigin(
+    process.env.NEXT_PUBLIC_CARD_SVG_ALLOWED_ORIGIN,
+  );
+  if (configured) return configured;
 
-  let origin: string | undefined;
+  if (process.env.NODE_ENV === "production") return "https://anilist.co";
 
-  if (configured) {
-    origin = configured;
-  } else if (process.env.NODE_ENV === "production") {
-    origin = "https://anilist.co";
-  } else {
-    const requestOrigin = request?.headers?.get("origin");
-    const requestNormalized = normalizeOrigin(requestOrigin);
-    origin = requestNormalized ?? "*";
-  }
-
-  if (process.env.NODE_ENV === "production" && origin === "*") {
-    logWith(
-      "warn",
-      "Card CORS",
-      "Computed Access-Control-Allow-Origin is '*' in production; forcing to https://anilist.co",
-    );
-    origin = "https://anilist.co";
-  }
-
-  return origin;
+  return getAllowedApiOrigin(request);
 }
 
 /**
