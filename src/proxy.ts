@@ -81,23 +81,27 @@ export function proxy(request: NextRequest) {
 /**
  * Proxy configuration
  *
- * Runs on all routes except:
- * - API routes (they don't render HTML with scripts)
- * - Static files (_next/static)
- * - Image optimization files (_next/image)
- * - Favicon
+ * The proxy exists to give HTML documents a per-request CSP nonce. A response
+ * that carries no HTML cannot execute a script, so running the proxy for it
+ * only spends CPU: generating a nonce, assembling two policy strings, and
+ * copying every request header into a forwarded request.
+ *
+ * Card views are the busiest path in the app (hundreds per day), and each one
+ * is matched here today because the public alias `/card.svg` is rewritten to
+ * `/api/card` only *after* the proxy has run. The same is true of the other
+ * bare aliases on the API host. All of them answer SVG or JSON, so they are
+ * excluded by name below.
+ *
+ * Runs on all HTML routes except:
+ * - api and the bare API aliases (`/card.svg`, `/get-user`, ...)
+ * - the retired `/StatCards/...` notice, which serves a fixed SVG
+ * - `sitemap.xml` and `robots.txt`, which serve XML and text
+ * - Static files (_next/static), image optimisation (_next/image), favicon
  *
  * @source
  */
 export const config = {
   matcher: [
-    /*
-     * Match all request paths except:
-     * - api (API routes)
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     */
-    "/((?!api|_next/static|_next/image|favicon.ico).*)",
+    "/((?!api|_next/static|_next/image|favicon\\.ico|sitemap\\.xml|robots\\.txt|StatCards|card\\.svg|anilist|convert|cron|get-cards|get-user|store-cards|store-users).*)",
   ],
 };
