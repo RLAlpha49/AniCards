@@ -5,7 +5,7 @@
  * JSON error response.
  * @source
  */
-import { NextResponse, after } from "next/server";
+import { NextResponse } from "next/server";
 import { Redis } from "@upstash/redis";
 import { logWith } from "@/lib/log";
 import { ApiError } from "@/lib/api/errors";

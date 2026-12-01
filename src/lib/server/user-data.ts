@@ -975,7 +975,7 @@ export async function deleteUserStorage(
     ),
   );
 
-  return { usernameKeyRemoved: removals.some((removed) => removed === 1) };
+  return { usernameKeyRemoved: removals.includes(1) };
 }
 
 /**

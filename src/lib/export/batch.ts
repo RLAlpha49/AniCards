@@ -194,13 +194,14 @@ export async function batchConvertSvgsToPngs(
 
   const results: BatchConversionResult[] = [];
 
-  const worker = async () => {
-    while (queue.length > 0) {
-      const next = queue.shift();
-      if (!next) break;
-      const result = await convertCard(next.card, next.index);
-      results.push(result);
-    }
+  // Each worker takes the next queued card, then itself. Recursion rather than
+  // a loop so the queue drain reads as one step; the pool size still bounds how
+  // many conversions are in flight.
+  const worker = async (): Promise<void> => {
+    const next = queue.shift();
+    if (!next) return;
+    results.push(await convertCard(next.card, next.index));
+    await worker();
   };
 
   await Promise.all(workers.map(() => worker()));

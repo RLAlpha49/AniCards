@@ -11,7 +11,7 @@
  * connection rejects instead of hanging and `Promise.race` rethrows it.
  * @source
  */
-import { NextResponse, after } from "next/server";
+import { NextResponse } from "next/server";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 import { logWith } from "@/lib/log";

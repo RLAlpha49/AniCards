@@ -47,14 +47,22 @@ export function validateUserData(
   // Validate userId is a number
   const userId = Number(data.userId);
   if (!Number.isInteger(userId) || userId <= 0) {
-    logWith("warn", endpoint, `Invalid userId format: ${data.userId}`);
+    logWith(
+      "warn",
+      endpoint,
+      `Invalid userId format: ${JSON.stringify(data.userId)}`,
+    );
     return jsonWithCors({ error: "Invalid data" }, request, 400);
   }
 
   // Validate username if provided
   if (data.username !== undefined && data.username !== null) {
     if (!isValidUsername(data.username)) {
-      logWith("warn", endpoint, `Username invalid: ${data.username}`);
+      logWith(
+        "warn",
+        endpoint,
+        `Username invalid: ${JSON.stringify(data.username)}`,
+      );
       return jsonWithCors({ error: "Invalid data" }, request, 400);
     }
   }
@@ -354,7 +362,11 @@ function validateUserIdField(
 
   const userIdNum = Number(userId);
   if (!Number.isInteger(userIdNum) || userIdNum <= 0) {
-    logWith("warn", endpoint, `Invalid userId format: ${userId}`);
+    logWith(
+      "warn",
+      endpoint,
+      `Invalid userId format: ${JSON.stringify(userId)}`,
+    );
     return NextResponse.json(
       { error: "Invalid data" },
       { status: 400, headers: apiJsonHeaders(request) },

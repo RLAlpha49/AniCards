@@ -323,7 +323,7 @@ export async function GET(request: Request) {
           userData as unknown as Record<string, unknown>,
           selectedParts,
         ),
-        ...(activity ?? {}),
+        ...activity,
       } as unknown,
       { headers: responseHeaders },
     );
