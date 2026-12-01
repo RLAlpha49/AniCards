@@ -14,7 +14,9 @@ import type { TrustedSVG } from "@/lib/types/svg";
  * @returns An escaped string safe to include inside an XML document.
  * @source
  */
-export function escapeForXml(value: unknown): string {
+export function escapeForXml(
+  value: string | number | boolean | null | undefined,
+): string {
   if (value === null || value === undefined) return "";
   const s = String(value);
   return s

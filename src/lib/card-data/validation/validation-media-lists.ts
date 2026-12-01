@@ -23,11 +23,7 @@ import type {
   StudioCollaborationTotalsEntry,
 } from "@/lib/types/records";
 
-import {
-  coerceNumber,
-  getNestedString,
-  isObject,
-} from "./validation-primitives";
+import { coerceNumber, getNestedString } from "./validation-primitives";
 
 // Media list entries
 export const mapMediaListEntry = (e: unknown): MediaListEntry | null => {

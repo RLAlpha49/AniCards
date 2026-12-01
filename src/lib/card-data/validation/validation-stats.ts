@@ -17,7 +17,11 @@ import type {
   MangaStatStaff,
 } from "@/lib/types/records";
 
-import { coerceNumber, getNestedString } from "./validation-primitives";
+import {
+  coerceNumber,
+  coerceText,
+  getNestedString,
+} from "./validation-primitives";
 
 /**
  * Normalizes an anime or manga stats block.
@@ -42,10 +46,7 @@ export const normalizeStatBlock = (
           if (!g || typeof g !== "object") return null;
           const rec = g as Record<string, unknown>;
           return {
-            genre:
-              typeof rec.genre === "string"
-                ? rec.genre
-                : String(rec.genre ?? ""),
+            genre: coerceText(rec.genre),
             count: coerceNumber(rec.count, 0) ?? 0,
           };
         })
@@ -141,7 +142,7 @@ export const normalizeStatBlock = (
           if (!s || typeof s !== "object") return null;
           const rec = s as Record<string, unknown>;
           return {
-            status: String(rec.status ?? ""),
+            status: coerceText(rec.status),
             count: coerceNumber(rec.count, 0) ?? 0,
           };
         })
@@ -156,7 +157,7 @@ export const normalizeStatBlock = (
           if (!f || typeof f !== "object") return null;
           const rec = f as Record<string, unknown>;
           return {
-            format: String(rec.format ?? ""),
+            format: coerceText(rec.format),
             count: coerceNumber(rec.count, 0) ?? 0,
           };
         })
@@ -203,7 +204,7 @@ export const normalizeStatBlock = (
           if (!c || typeof c !== "object") return null;
           const rec = c as Record<string, unknown>;
           return {
-            country: String(rec.country ?? ""),
+            country: coerceText(rec.country),
             count: coerceNumber(rec.count, 0) ?? 0,
           };
         })
@@ -238,7 +239,7 @@ export const normalizeStatBlock = (
         .map((l) => {
           if (!l || typeof l !== "object") return null;
           const rec = l as Record<string, unknown>;
-          const length = String(rec.length ?? "").trim();
+          const length = coerceText(rec.length).trim();
           return {
             length,
             count: coerceNumber(rec.count, 0),

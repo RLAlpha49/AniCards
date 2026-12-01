@@ -17,6 +17,22 @@ export const isObject = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object";
 
 /**
+ * Coerces a stored value to text without stringifying objects.
+ *
+ * A stored genre, status, or format is a string or a number. Anything else was
+ * written by a different producer, and `String()` would turn it into
+ * `"[object Object]"`, which then renders as a real label on a card.
+ * @param value - The stored value.
+ * @returns The text, or an empty string for a value that is not a primitive.
+ * @source
+ */
+export const coerceText = (value: unknown): string => {
+  if (typeof value === "string") return value;
+  if (typeof value === "number") return String(value);
+  return "";
+};
+
+/**
  * Safely resolves a nested string or number property by path.
  * Returns an empty string if any portion of the path is missing or not a string/number.
  * @param root - The root object to traverse.
