@@ -143,6 +143,34 @@ Report options:
 
   -h, --help              Show this message.`;
 
+/** Where each option writes in the parsed command. @source */
+type OptionTargets = {
+  outputDir: string;
+  styleName: string;
+  userId: string;
+  force: boolean;
+  reportDir: string;
+  reportOutput: string;
+};
+
+/**
+ * Options that take a value, and where that value goes.
+ *
+ * A table rather than a branch per flag: the parse loop stays one lookup, and a
+ * new option is one entry.
+ * @source
+ */
+const VALUE_OPTIONS: Record<
+  string,
+  { key: Exclude<keyof OptionTargets, "force"> }
+> = {
+  "--output-dir": { key: "outputDir" },
+  "--user": { key: "userId" },
+  "--style": { key: "styleName" },
+  "--dir": { key: "reportDir" },
+  "--output": { key: "reportOutput" },
+};
+
 /**
  * Reads the value that follows a flag.
  * @param argv - Remaining arguments.
@@ -159,6 +187,31 @@ function valueAfter(argv: string[], index: number, flag: string): string {
   return value;
 }
 
+/** Option keys that keep the value verbatim instead of resolving a path. @source */
+const VERBATIM_OPTION_KEYS = new Set<keyof OptionTargets>([
+  "styleName",
+  "userId",
+]);
+
+/**
+ * Parses the two directories of a `compare` invocation.
+ * @param rest - Arguments after the action.
+ * @returns The compare command.
+ * @throws When the invocation does not name exactly two directories.
+ * @source
+ */
+function parseCompareCommand(rest: string[]): Command {
+  const [beforeDir, afterDir, ...extra] = rest;
+  if (!beforeDir || !afterDir || extra.length) {
+    throw new Error(`compare needs two directories.\n\n${USAGE}`);
+  }
+  return {
+    action: "compare",
+    beforeDir: path.resolve(beforeDir),
+    afterDir: path.resolve(afterDir),
+  };
+}
+
 /**
  * Parses the command line into a single action.
  *
@@ -172,76 +225,59 @@ function valueAfter(argv: string[], index: number, flag: string): string {
  */
 export function parseCommand(argv: string[], paths: AuditPaths): Command {
   const [action = "capture", ...rest] = argv;
-  if (action === "-h" || action === "--help" || action === "help") {
-    return { action: "help" };
-  }
-  if (rest.includes("--help") || rest.includes("-h")) {
+  const wantsHelp =
+    action === "help" ||
+    action === "-h" ||
+    action === "--help" ||
+    rest.includes("-h") ||
+    rest.includes("--help");
+  if (wantsHelp) {
     return { action: "help" };
   }
   if (action === "compare") {
-    const [beforeDir, afterDir, ...extra] = rest;
-    if (!beforeDir || !afterDir || extra.length) {
-      throw new Error(`compare needs two directories.\n\n${USAGE}`);
-    }
-    return {
-      action: "compare",
-      beforeDir: path.resolve(beforeDir),
-      afterDir: path.resolve(afterDir),
-    };
+    return parseCompareCommand(rest);
   }
 
-  let outputDir = paths.cardsDir;
-  let styleName = "solid";
-  let userId = process.env.VISUAL_AUDIT_USER_ID ?? "542244";
-  let force = false;
-  let reportOutput = paths.reportPath;
-  let reportDir = paths.cardsDir;
+  // `--force` takes no value, so it is taken out of the argument list before
+  // the walk: what follows each remaining flag is always that flag's value.
+  const args = rest.filter((flag) => flag !== "--force");
+  const targets: OptionTargets = {
+    outputDir: paths.cardsDir,
+    styleName: "solid",
+    userId: process.env.VISUAL_AUDIT_USER_ID ?? "542244",
+    force: args.length !== rest.length,
+    reportDir: paths.cardsDir,
+    reportOutput: paths.reportPath,
+  };
 
-  for (let index = 0; index < rest.length; index += 1) {
-    const flag = rest[index];
-    if (flag === "--force") {
-      force = true;
-      continue;
+  for (let index = 0; index < args.length; index += 1) {
+    const flag = args[index];
+    const option = VALUE_OPTIONS[flag];
+    if (!option) {
+      throw new Error(`Unknown option: ${flag}.\n\n${USAGE}`);
     }
-    if (flag === "--output-dir") {
-      outputDir = path.resolve(valueAfter(rest, index, flag));
-      index += 1;
-      continue;
-    }
-    if (flag === "--user") {
-      userId = valueAfter(rest, index, flag);
-      index += 1;
-      continue;
-    }
-    if (flag === "--style") {
-      styleName = valueAfter(rest, index, flag);
-      index += 1;
-      continue;
-    }
-    if (flag === "--dir") {
-      reportDir = path.resolve(valueAfter(rest, index, flag));
-      index += 1;
-      continue;
-    }
-    if (flag === "--output") {
-      reportOutput = path.resolve(valueAfter(rest, index, flag));
-      index += 1;
-      continue;
-    }
-    throw new Error(`Unknown option: ${flag}.\n\n${USAGE}`);
+    const value = valueAfter(args, index, flag);
+    targets[option.key] = VERBATIM_OPTION_KEYS.has(option.key)
+      ? value
+      : path.resolve(value);
+    index += 1;
   }
 
   if (action === "capture") {
     return {
       action: "capture",
-      outputDir,
-      style: resolveAuditStyle(styleName),
-      userId,
-      force,
+      outputDir: targets.outputDir,
+      style: resolveAuditStyle(targets.styleName),
+      userId: targets.userId,
+      force: targets.force,
     };
   }
   if (action === "report") {
-    return { action: "report", cardsDir: reportDir, output: reportOutput };
+    return {
+      action: "report",
+      cardsDir: targets.reportDir,
+      output: targets.reportOutput,
+    };
   }
   throw new Error(`Unknown action: ${action}.\n\n${USAGE}`);
 }

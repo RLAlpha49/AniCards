@@ -25,13 +25,14 @@ import path from "node:path";
 import { buildCardConfigFromParams } from "@/lib/card-data/config";
 import { imageDataUrlCache } from "@/lib/image-utils";
 import type { CardEntry, VariationDef } from "@/lib/cards/registry";
+import type { UserRecord } from "@/lib/types/records";
 import {
   findFallbackIndicators,
   hasRemoteImage,
   isCompleteSvg,
 } from "./indicators";
 import type { AuditStyle, Capture, Manifest } from "./types";
-import { hashSvg, withControlledRender } from "./render";
+import { hashSvg, withControlledRender, type RenderGuard } from "./render";
 import {
   countFavorites,
   loadRealUserRecord,
@@ -154,7 +155,7 @@ function resolveAnchor(record: {
   }
   const anchor = Date.parse(source);
   if (Number.isNaN(anchor)) {
-    throw new Error(`Record has no usable timestamp: ${source}`);
+    throw new TypeError(`Record has no usable timestamp: ${source}`);
   }
   return anchor;
 }
@@ -237,6 +238,125 @@ function buildCaveats(style: AuditStyle): string[] {
   ];
 }
 
+/** One variation paired with the card that owns it. @source */
+type VariationTarget = { card: CardEntry; definition: VariationDef };
+
+/** Per-run state every variation's capture reads and updates. @source */
+type CaptureContext = {
+  /** Rendering settings applied to every variation. */
+  options: CaptureOptions;
+  /** The stored record the cards render from. */
+  record: UserRecord;
+  /** Network and randomness guard installed by `withControlledRender`. */
+  guard: RenderGuard;
+  /** The renderer, imported after the environment was controlled. */
+  generateCardSvg: typeof import("@/lib/cards/render-svg").generateCardSvg;
+  /** Strips the runtime branding comment from the produced SVG. */
+  toCleanSvgResponse: typeof import("@/lib/types/svg").toCleanSvgResponse;
+  /** First variation to produce each card's hash, checked across the run. */
+  seenHashes: Map<string, string>;
+};
+
+/**
+ * Renders, checks, and writes one variation.
+ *
+ * A failed variation is recorded rather than thrown: one broken template
+ * should not cost the other captures in the run.
+ *
+ * @param target - The card and variation to capture.
+ * @param context - Guard, record, settings, and cross-run hash state.
+ * @returns The capture entry, with `error` set when rendering failed.
+ * @source
+ */
+async function captureVariation(
+  target: VariationTarget,
+  context: CaptureContext,
+): Promise<Capture> {
+  const { card } = target;
+  const { variation, extras } = readVariation(target.definition);
+  const result: Capture = {
+    card: card.id,
+    variation,
+    extras,
+    fallbackIndicators: [],
+  };
+
+  const attemptsBefore = context.guard.networkAttempts();
+  context.guard.reseed();
+  try {
+    assertSafeName(card.id, variation);
+    const config = buildConfig(card, variation, extras, context.options.style);
+    const svg = context.toCleanSvgResponse(
+      await context.generateCardSvg(
+        config,
+        context.record,
+        variation,
+        realFavoriteNames(context.record, card.id),
+      ),
+    );
+
+    if (context.guard.networkAttempts() !== attemptsBefore) {
+      throw new Error("Renderer attempted network access");
+    }
+    if (!isCompleteSvg(svg)) {
+      throw new Error("Renderer did not return an SVG");
+    }
+    if (hasRemoteImage(svg)) {
+      throw new Error("SVG contains a remote image");
+    }
+
+    result.fallbackIndicators.push(...findFallbackIndicators(svg));
+    result.bytes = Buffer.byteLength(svg);
+    result.sha256 = hashSvg(svg);
+
+    // Two variations of one card producing identical bytes usually means the
+    // variation name was ignored and both fell back to the same layout, which
+    // no visual review would catch.
+    const duplicateKey = `${card.id}:${result.sha256}`;
+    result.identicalTo = context.seenHashes.get(duplicateKey);
+    context.seenHashes.set(duplicateKey, result.identicalTo ?? variation);
+
+    result.file = `${card.id}--${variation}.svg`;
+    writeFileSync(path.join(context.options.outputDir, result.file), svg, {
+      flag: "wx",
+    });
+  } catch (error) {
+    result.error =
+      error instanceof Error
+        ? `${error.name}: ${error.message}`
+        : String(error);
+    delete result.file;
+    delete result.sha256;
+    delete result.bytes;
+  }
+  return result;
+}
+
+/**
+ * Captures the targets in registry order, one at a time.
+ *
+ * Sequential on purpose: the duplicate-hash check compares against everything
+ * captured so far, and the guard counts network attempts over the whole run.
+ * The manifest also lists captures in registry order, so a diff between two
+ * runs stays readable.
+ *
+ * @param targets - Variations still to capture.
+ * @param context - Guard, record, settings, and cross-run hash state.
+ * @param captures - Accumulator, appended in capture order.
+ * @param index - Position in `targets` to capture next.
+ * @source
+ */
+async function captureAll(
+  targets: VariationTarget[],
+  context: CaptureContext,
+  captures: Capture[],
+  index = 0,
+): Promise<void> {
+  if (index >= targets.length) return;
+  captures.push(await captureVariation(targets[index], context));
+  await captureAll(targets, context, captures, index + 1);
+}
+
 /** Everything one capture produced. @source */
 type CaptureResult = {
   outputDir: string;
@@ -286,70 +406,22 @@ export async function runCapture(
     ]);
 
   const captures: Capture[] = [];
-  const seenHashes = new Map<string, string>();
-
+  const targets: VariationTarget[] = CARD_REGISTRY.flatMap((card) =>
+    card.variations.map((definition) => ({ card, definition })),
+  );
   await withControlledRender(anchorMs, async (guard) => {
-    for (const card of CARD_REGISTRY) {
-      for (const definition of card.variations) {
-        const { variation, extras } = readVariation(definition);
-        const result: Capture = {
-          card: card.id,
-          variation,
-          extras,
-          fallbackIndicators: [],
-        };
-        captures.push(result);
-
-        const attemptsBefore = guard.networkAttempts();
-        guard.reseed();
-        try {
-          assertSafeName(card.id, variation);
-          const config = buildConfig(card, variation, extras, options.style);
-          const svg = toCleanSvgResponse(
-            await generateCardSvg(
-              config,
-              record,
-              variation,
-              realFavoriteNames(record, card.id),
-            ),
-          );
-
-          if (guard.networkAttempts() !== attemptsBefore) {
-            throw new Error("Renderer attempted network access");
-          }
-          if (!isCompleteSvg(svg)) {
-            throw new Error("Renderer did not return an SVG");
-          }
-          if (hasRemoteImage(svg)) {
-            throw new Error("SVG contains a remote image");
-          }
-
-          result.fallbackIndicators.push(...findFallbackIndicators(svg));
-          result.bytes = Buffer.byteLength(svg);
-          result.sha256 = hashSvg(svg);
-
-          // Two variations of one card producing identical bytes usually means
-          // the variation name was ignored and both fell back to the same
-          // layout, which no visual review would catch.
-          const duplicateKey = `${card.id}:${result.sha256}`;
-          result.identicalTo = seenHashes.get(duplicateKey);
-          seenHashes.set(duplicateKey, result.identicalTo ?? variation);
-
-          result.file = `${card.id}--${variation}.svg`;
-          writeFileSync(path.join(options.outputDir, result.file), svg, {
-            flag: "wx",
-          });
-        } catch (error) {
-          result.error =
-            error instanceof Error
-              ? `${error.name}: ${error.message}`
-              : String(error);
-          delete result.file;
-          delete result.sha256;
-          delete result.bytes;
-        }
-      }
-    }
+    await captureAll(
+      targets,
+      {
+        options,
+        record,
+        guard,
+        generateCardSvg,
+        toCleanSvgResponse,
+        seenHashes: new Map<string, string>(),
+      },
+      captures,
+    );
   });
 
   const manifest: Manifest = {

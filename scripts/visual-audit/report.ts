@@ -26,6 +26,13 @@ import path from "node:path";
 import { escapeHtml } from "./indicators";
 import type { Capture, Manifest } from "./types";
 
+/**
+ * `<` as a JSON string must spell it inside a `<script>` block, so the block
+ * cannot be closed early by content the manifest happens to contain.
+ * @source
+ */
+const ESCAPED_LT = String.raw`\u003c`;
+
 /** A capture paired with the markup for its panel and its index entry. @source */
 type Panel = {
   capture: Capture;
@@ -126,15 +133,39 @@ function decodeEntities(value: string): string {
 }
 
 /**
+ * Replaces every `<...>` span with a single space.
+ *
+ * Hand-written rather than `/<[^>]*>/g` because that pattern rescans the rest
+ * of the string from each `<` when no `>` follows it, which is quadratic on a
+ * long unterminated tag. `indexOf` walks the string once.
+ *
+ * @param value - Markup to strip.
+ * @returns The text outside the removed spans, with a space where each was.
+ * @source
+ */
+function stripTags(value: string): string {
+  let out = "";
+  let cursor = 0;
+  for (;;) {
+    const open = value.indexOf("<", cursor);
+    // No `<`, or a `<` with no `>` after it: the regex matched nothing from
+    // here on, so the rest is text.
+    if (open < 0) return out + value.slice(cursor);
+    const close = value.indexOf(">", open + 1);
+    if (close < 0) return out + value.slice(cursor);
+    out += `${value.slice(cursor, open)} `;
+    cursor = close + 1;
+  }
+}
+
+/**
  * Strips child markup, decodes entities, and collapses whitespace.
  * @param value - Raw inner markup of an SVG element.
  * @returns A single line of readable text.
  * @source
  */
 function flatten(value: string): string {
-  return decodeEntities(value.replace(/<[^>]*>/g, " "))
-    .replace(/\s+/g, " ")
-    .trim();
+  return decodeEntities(stripTags(value)).replace(/\s+/g, " ").trim();
 }
 
 /**
@@ -163,7 +194,9 @@ function svgText(svg: string): string[] {
  * @source
  */
 function svgElement(svg: string, tag: "title" | "desc"): string | null {
-  const match = svg.match(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`));
+  const match = new RegExp(String.raw`<${tag}\b[^>]*>([\s\S]*?)</${tag}>`).exec(
+    svg,
+  );
   const value = match ? flatten(match[1]) : "";
   return value || null;
 }
@@ -175,10 +208,10 @@ function svgElement(svg: string, tag: "title" | "desc"): string | null {
  * @source
  */
 function svgSize(svg: string): { width: number | null; height: number | null } {
-  const root = svg.match(/<svg\b[^>]*>/);
+  const root = /<svg\b[^>]*>/.exec(svg);
   if (!root) return { width: null, height: null };
-  const width = root[0].match(/\swidth="(\d+(?:\.\d+)?)"/);
-  const height = root[0].match(/\sheight="(\d+(?:\.\d+)?)"/);
+  const width = /\swidth="(\d+(?:\.\d+)?)"/.exec(root[0]);
+  const height = /\sheight="(\d+(?:\.\d+)?)"/.exec(root[0]);
   return {
     width: width ? Number(width[1]) : null,
     height: height ? Number(height[1]) : null,
@@ -328,6 +361,44 @@ function readCapture(
   }
 }
 
+/** Label a status badge or filter token reads as. @source */
+const STATUS_LABELS: Record<Status, string> = {
+  ok: "ok",
+  fallback: "fallback",
+  duplicate: "duplicate",
+  failed: "capture failed",
+};
+
+/**
+ * The notes a panel lists, in the order a reviewer should read them: what the
+ * capture showed, what it duplicated, what failed, then what could not be read.
+ *
+ * @param capture - The capture entry.
+ * @param read - What was extracted from the SVG.
+ * @returns One line per condition worth calling out.
+ * @source
+ */
+function panelNotes(capture: Capture, read: { notes: string[] }): string[] {
+  const notes = [...capture.fallbackIndicators];
+  if (capture.identicalTo) {
+    notes.push(`Identical output to the ${capture.identicalTo} variation`);
+  }
+  if (capture.error) notes.push(`Capture error: ${capture.error}`);
+  notes.push(...read.notes);
+  return notes;
+}
+
+/**
+ * The status badge a non-ok panel carries.
+ * @param status - The panel's status.
+ * @returns The badge markup, empty for an ok capture.
+ * @source
+ */
+function statusFlag(status: Status): string {
+  if (status === "ok") return "";
+  return `<span class="flag ${status}">${STATUS_LABELS[status]}</span>`;
+}
+
 /**
  * Builds one capture panel.
  *
@@ -343,14 +414,7 @@ function readCapture(
 function buildPanel(capture: Capture, cardsDir: string): Panel {
   const read = readCapture(capture, cardsDir);
   const status = statusOf(capture);
-  const notes = [
-    ...capture.fallbackIndicators,
-    ...(capture.identicalTo
-      ? [`Identical output to the ${capture.identicalTo} variation`]
-      : []),
-    ...(capture.error ? [`Capture error: ${capture.error}`] : []),
-    ...read.notes,
-  ];
+  const notes = panelNotes(capture, read);
 
   const id = `c-${slug(capture.card)}-${slug(capture.variation)}`;
   const image = read.dataUrl
@@ -361,24 +425,16 @@ function buildPanel(capture: Capture, cardsDir: string): Panel {
   const description = read.description
     ? `<p class="desc">${escapeHtml(read.description)}</p>`
     : "";
-  const list = notes.length
-    ? `<ul class="notes">${notes.map((note) => `<li>${escapeHtml(note)}</li>`).join("")}</ul>`
-    : "";
+  const listItems = notes
+    .map((note) => `<li>${escapeHtml(note)}</li>`)
+    .join("");
+  const list = listItems ? `<ul class="notes">${listItems}</ul>` : "";
   const text = read.text.length
     ? `<details><summary>Text &middot; ${read.text.length} nodes</summary><pre>${escapeHtml(
         read.text.join("\n"),
       )}</pre></details>`
     : "";
-  const flag =
-    status === "ok"
-      ? ""
-      : `<span class="flag ${status}">${
-          status === "failed"
-            ? "capture failed"
-            : status === "fallback"
-              ? "fallback"
-              : "duplicate"
-        }</span>`;
+  const flag = statusFlag(status);
   const size =
     read.width && read.height
       ? `${read.width}\u00d7${read.height}`
@@ -389,9 +445,9 @@ function buildPanel(capture: Capture, cardsDir: string): Panel {
   const search = [
     capture.card,
     capture.variation,
-    status === "ok"
-      ? "ok"
-      : `${status} ${status === "failed" ? "capture failed" : ""}`,
+    // The badge text goes into the filter too, so searching for "capture
+    // failed" finds the panel that shows it.
+    status === "failed" ? `${status} ${STATUS_LABELS.failed}` : status,
     ...notes,
     read.title ?? "",
     read.description ?? "",
@@ -713,7 +769,7 @@ ${sections}
 <div class="table-scroll"><table><thead><tr><th>card</th><th>variation</th><th>status</th><th>size</th><th>bytes</th><th>sha256</th></tr></thead><tbody>${rows}</tbody></table></div>
 </section>
 </main>
-<script type="application/json" id="audit-index">${JSON.stringify(index).replace(/</g, "\\u003c")}</script>
+<script type="application/json" id="audit-index">${JSON.stringify(index).replaceAll("<", ESCAPED_LT)}</script>
 <script>${SCRIPT}</script>
 </body></html>`;
 }

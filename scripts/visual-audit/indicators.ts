@@ -41,7 +41,7 @@ const REMOTE_IMAGE = /<image\b[^>]*(?:href|xlink:href)\s*=\s*["']https?:/i;
  * @source
  */
 function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return value.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 }
 
 /**
@@ -74,7 +74,10 @@ export function escapeHtml(value: string): string {
 function findEmptyStateText(svg: string): string[] {
   const found = new Set<string>();
   for (const phrase of EMPTY_STATE_PHRASES) {
-    const pattern = new RegExp(`>\\s*${escapeRegExp(phrase)}\\s*<`, "i");
+    const pattern = new RegExp(
+      String.raw`>\s*${escapeRegExp(phrase)}\s*<`,
+      "i",
+    );
     if (pattern.test(svg)) found.add(phrase);
   }
   return [...found];
@@ -89,7 +92,11 @@ function findEmptyStateText(svg: string): string[] {
  */
 export function findFallbackIndicators(svg: string): string[] {
   const indicators = findEmptyStateText(svg);
-  if (new RegExp(`<rect\\b[^>]*class="${PLACEHOLDER_CELL_CLASS}"`).test(svg)) {
+  if (
+    new RegExp(String.raw`<rect\b[^>]*class="${PLACEHOLDER_CELL_CLASS}"`).test(
+      svg,
+    )
+  ) {
     indicators.push("Grid contains placeholder cells or artwork");
   }
   return indicators;

@@ -133,14 +133,15 @@ export async function primeImageCache(record: UserRecord): Promise<string[]> {
   const failed: string[] = [];
   // Bounded concurrency keeps AniList from rejecting the burst.
   const queue = [...urls];
-  const workers = Array.from({ length: 8 }, async () => {
-    for (;;) {
-      const url = queue.shift();
-      if (!url) return;
-      const cached = await fetchImageAsDataUrl(url);
-      if (!cached) failed.push(url);
-    }
-  });
-  await Promise.all(workers);
+  // Each worker fetches the next queued image, then itself, so the pool size
+  // bounds how many requests are in flight without a loop around an await.
+  const worker = async (): Promise<void> => {
+    const url = queue.shift();
+    if (!url) return;
+    const cached = await fetchImageAsDataUrl(url);
+    if (!cached) failed.push(url);
+    await worker();
+  };
+  await Promise.all(Array.from({ length: 8 }, () => worker()));
   return failed;
 }
