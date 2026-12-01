@@ -19,11 +19,15 @@ export function GET() {
     </svg>
   `;
 
+  // The notice never changes, so nothing about it is worth a function
+  // invocation once an edge copy exists. `no-cache` here meant every view of a
+  // retired card in an old profile still started a function 30 days later.
   return new Response(svgContent, {
     status: 200,
     headers: {
       "Content-Type": "image/svg+xml",
-      "Cache-Control": "no-cache",
+      "Cache-Control":
+        "public, max-age=86400, s-maxage=31536000, stale-while-revalidate=604800, immutable",
     },
   });
 }
