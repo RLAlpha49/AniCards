@@ -66,6 +66,29 @@ export function getFavouriteCounts(favourites: UserFavourites) {
 }
 
 /**
+ * Vertical offset of one category cell in the favourites summary grid.
+ *
+ * The three variants stack the same five categories differently: the default
+ * fills two rows of three, the compact variant keeps one row, and the minimal
+ * variant overlays the total.
+ *
+ * @param index - Position of the category in the list.
+ * @param isDefault - Whether the default variant is rendered.
+ * @param isMinimal - Whether the minimal variant is rendered.
+ * @returns The offset in pixels.
+ * @source
+ */
+function categoryRowY(
+  index: number,
+  isDefault: boolean,
+  isMinimal: boolean,
+): number {
+  if (isDefault) return 62 + Math.floor(index / 3) * 37;
+  if (isMinimal) return 0;
+  return 42;
+}
+
+/**
  * Generate the main body SVG for favourites summary.
  * @param counts - Favourite counts.
  * @returns SVG string for the body.
@@ -109,11 +132,7 @@ export function generateFavouritesSummaryBody(
       ${categories
         .map((cat, i) => {
           const x = isDefault ? (i % 3) * 100 : i * 61;
-          const y = isDefault
-            ? 62 + Math.floor(i / 3) * 37
-            : isMinimal
-              ? 0
-              : 42;
+          const y = categoryRowY(i, isDefault, isMinimal);
           return `
         <g class="stagger" style="animation-delay: ${ANIMATION.BASE_DELAY - 100 + i * ANIMATION.MEDIUM_INCREMENT}ms" transform="translate(${x}, ${y})">
           <text class="stat-value" x="0" y="0" ${fitText(cat.count, isDefault ? 90 : 56, 14)}>${cat.count}</text>

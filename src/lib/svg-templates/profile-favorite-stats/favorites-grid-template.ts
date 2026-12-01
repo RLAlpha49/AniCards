@@ -3,12 +3,11 @@ import type { UserFavourites } from "../../types/records";
 import { escapeForXml, markTrustedSvg } from "@/lib/svg-markup";
 import { getCardBorderRadius } from "@/lib/cards/style";
 import { processColorsForSVG } from "@/lib/color/gradients";
-import { calculateDynamicFontSize } from "../common/text-metrics";
+import { calculateDynamicFontSize, fitCardText } from "../common/text-metrics";
 import { getVariantLabel, type TemplateStyles } from "./profile-favorite-stats";
 import { generateCommonStyles } from "../common/style-generators";
 import { generateCardBackground } from "../common/base-template-utils";
 import { ANIMATION } from "../common/constants";
-import { fitCardText } from "../common/text-metrics";
 
 /**
  * Renders the Favourites Grid card - displays the user's favourite anime, manga,

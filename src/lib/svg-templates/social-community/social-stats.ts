@@ -10,8 +10,10 @@ import {
 import { escapeForXml, markTrustedSvg } from "@/lib/svg-markup";
 import { getCardBorderRadius } from "@/lib/cards/style";
 import { processColorsForSVG } from "@/lib/color/gradients";
-import { calculateDynamicFontSize } from "../common/text-metrics";
-import { estimateCardTextWidth } from "../common/text-metrics";
+import {
+  calculateDynamicFontSize,
+  estimateCardTextWidth,
+} from "../common/text-metrics";
 
 /**
  * Fit text into `width` by shrinking the font size instead of stretching

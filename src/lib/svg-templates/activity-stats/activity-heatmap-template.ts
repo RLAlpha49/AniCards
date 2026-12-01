@@ -18,6 +18,197 @@ import {
 } from "./activity-stats";
 
 /**
+ * Cell edge in pixels for the heatmap grid.
+ *
+ * The three radius bands step the cell by a pixel so the grid keeps its
+ * margins inside the card's rounded corner.
+ *
+ * @param cardRadius - Radius the card draws at.
+ * @returns The cell edge in pixels.
+ * @source
+ */
+function heatmapCellSize(cardRadius: number): number {
+  if (cardRadius > 70) return SHAPES.CELL_SIZE - 1;
+  if (cardRadius > 40) return SHAPES.CELL_SIZE;
+  return SHAPES.CELL_SIZE + 1;
+}
+
+/** Where the heatmap grid starts and how one cell steps to the next. @source */
+type HeatmapGrid = {
+  /** Left edge of the first column. */
+  x: number;
+  /** Top edge of the first row. */
+  y: number;
+  /** Cell edge, gap included. */
+  step: number;
+  /** Cell edge in pixels. */
+  cellSize: number;
+};
+
+/**
+ * Grid geometry for the card's radius band.
+ *
+ * A larger radius pulls the grid in from the edge so it clears the rounded
+ * corner, and the cells step one pixel smaller to keep the same footprint.
+ *
+ * @param cardRadius - Radius the card draws at.
+ * @returns The grid geometry.
+ * @source
+ */
+function heatmapGrid(cardRadius: number): HeatmapGrid {
+  return {
+    x: cardRadius > 70 ? 48 : 36,
+    y: 58,
+    step: heatmapCellSize(cardRadius) + SHAPES.CELL_GAP,
+    cellSize: heatmapCellSize(cardRadius),
+  };
+}
+
+/**
+ * Draws the calendar cells, one per day, coloured by that day's activity.
+ *
+ * @param activityMap - Activity totals keyed by UTC day.
+ * @param maxAmount - The busiest day's total, used to scale the intensity.
+ * @param grid - Grid geometry.
+ * @param weeks - Number of weeks to draw.
+ * @param startDate - First day of the grid.
+ * @param palette - Which colour ramp the variant uses.
+ * @param titleColor - Colour the darkest ramp step is mixed from.
+ * @returns The cell markup.
+ * @source
+ */
+function renderCells(
+  activityMap: Map<string, number>,
+  maxAmount: number,
+  grid: HeatmapGrid,
+  weeks: number,
+  startDate: Date,
+  palette: HeatmapPalette,
+  titleColor: string,
+): string {
+  const cells: string[] = [];
+  const currentDate = new Date(startDate);
+  for (let week = 0; week < weeks; week++) {
+    for (let day = 0; day < 7; day++) {
+      const key = currentDate.toISOString().split("T")[0];
+      const amount = activityMap.get(key) || 0;
+      const colorData = getHeatmapColor(
+        amount / maxAmount,
+        palette,
+        titleColor,
+      );
+      const delay =
+        HEATMAP.BASE_ANIMATION_DELAY +
+        week * HEATMAP.WEEK_DELAY_INCREMENT +
+        day * HEATMAP.DAY_DELAY_INCREMENT;
+      cells.push(`
+        <rect
+          x="${grid.x + week * grid.step}"
+          y="${grid.y + day * grid.step}"
+          width="${grid.cellSize}"
+          height="${grid.cellSize}"
+          rx="2"
+          fill="${colorData.color}"
+          ${colorData.opacity === 1 ? "" : `fill-opacity="${colorData.opacity}"`}
+          class="stagger"
+          style="animation-delay: ${delay}ms"
+        >
+          <title>${key}: ${amount} activities</title>
+        </rect>
+      `);
+      currentDate.setUTCDate(currentDate.getUTCDate() + 1);
+    }
+  }
+  return cells.join("");
+}
+
+/**
+ * Draws one label per month, at the first week that month covers.
+ *
+ * @param weeks - Number of weeks to label.
+ * @param startDate - First day of the grid.
+ * @param grid - Grid geometry.
+ * @returns The month label markup.
+ * @source
+ */
+function renderMonthLabels(
+  weeks: number,
+  startDate: Date,
+  grid: HeatmapGrid,
+): string {
+  const monthNames = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+  ] as const;
+  const labels: string[] = [];
+  let prevMonth: number | undefined;
+  for (let week = 0; week < weeks; week++) {
+    const weekStart = new Date(startDate);
+    weekStart.setUTCDate(startDate.getUTCDate() + week * HEATMAP.DAYS_PER_WEEK);
+    const month = weekStart.getUTCMonth();
+    if (week === 0 || month !== prevMonth) {
+      labels.push(
+        `<text x="${grid.x + week * grid.step}" y="${grid.y - 10}" class="month-label">${monthNames[month]}</text>`,
+      );
+      prevMonth = month;
+    }
+  }
+  return labels.join("");
+}
+
+/**
+ * Draws the weekday names down the left of the grid.
+ *
+ * Only alternating rows are labelled, so the column does not crowd.
+ *
+ * @param grid - Grid geometry.
+ * @returns The day label markup.
+ * @source
+ */
+function renderDayLabels(grid: HeatmapGrid): string {
+  const baselineOffset = grid.cellSize - 3;
+  return ["Sun", "", "Tue", "", "Thu", "", "Sat"]
+    .map((label, index) =>
+      label
+        ? `<text x="${grid.x - 6}" y="${grid.y + index * grid.step + baselineOffset}" class="day-label">${label}</text>`
+        : "",
+    )
+    .join("");
+}
+
+/**
+ * Counts one entry per UTC day, and the busiest day's total.
+ *
+ * @param history - The user's stored activity entries.
+ * @returns A day-keyed count and the largest count seen, at least one.
+ * @source
+ */
+function groupActivityByDay(history: ActivityHistoryItem[]): {
+  byDay: Map<string, number>;
+  maxAmount: number;
+} {
+  const byDay = new Map<string, number>();
+  let maxAmount = 1;
+  for (const item of history) {
+    const key = new Date(item.date * 1000).toISOString().split("T")[0];
+    const amount = (byDay.get(key) || 0) + item.amount;
+    byDay.set(key, amount);
+    maxAmount = Math.max(maxAmount, amount);
+  }
+  return { byDay, maxAmount };
+}
+
+/**
  * Generates a GitHub-style activity heatmap calendar.
  * @param data - Template input with username, styles, activity history, and variant.
  * @returns TrustedSVG string for the heatmap card.
@@ -59,23 +250,13 @@ export function activityHeatmapTemplate(data: {
   const safeTitle = escapeForXml(title);
 
   // Process activity history into a date map
-  const activityMap = new Map<string, number>();
-  let maxAmount = 1;
-
-  for (const item of data.activityHistory) {
-    const date = new Date(item.date * 1000);
-    const key = date.toISOString().split("T")[0];
-    const current = activityMap.get(key) || 0;
-    const newAmount = current + item.amount;
-    activityMap.set(key, newAmount);
-    maxAmount = Math.max(maxAmount, newAmount);
-  }
+  const { byDay: activityMap, maxAmount } = groupActivityByDay(
+    data.activityHistory,
+  );
 
   // Generate calendar grid for the last ~90 days (13 weeks)
   const weeks = HEATMAP.WEEKS;
-  const cellSize =
-    SHAPES.CELL_SIZE + (cardRadius > 70 ? -1 : cardRadius > 40 ? 0 : 1);
-  const cellGap = SHAPES.CELL_GAP;
+  const grid = heatmapGrid(cardRadius);
   const now = new Date();
   // Start from midnight UTC today
   const startDate = new Date(
@@ -87,87 +268,17 @@ export function activityHeatmapTemplate(data: {
   // Align to start of week (Sunday) in UTC
   startDate.setUTCDate(startDate.getUTCDate() - startDate.getUTCDay());
 
-  const gridX = cardRadius > 70 ? 48 : 36;
-  const gridY = 58;
-  const gridStep = cellSize + cellGap;
-  const dayLabelX = gridX - 6;
-  const dayLabelBaselineOffset = cellSize - 3;
-  const monthLabelY = gridY - 10;
-
-  const cells: string[] = [];
-  const currentDate = new Date(startDate);
-
-  for (let week = 0; week < weeks; week++) {
-    for (let day = 0; day < 7; day++) {
-      const key = currentDate.toISOString().split("T")[0];
-      const amount = activityMap.get(key) || 0;
-      const intensity = amount / maxAmount;
-      const colorData = getHeatmapColor(
-        intensity,
-        palette,
-        resolvedColors.titleColor,
-      );
-      const x = gridX + week * gridStep;
-      const y = gridY + day * gridStep;
-
-      cells.push(`
-        <rect
-          x="${x}"
-          y="${y}"
-          width="${cellSize}"
-          height="${cellSize}"
-          rx="2"
-          fill="${colorData.color}"
-          ${colorData.opacity === 1 ? "" : `fill-opacity="${colorData.opacity}"`}
-          class="stagger"
-          style="animation-delay: ${HEATMAP.BASE_ANIMATION_DELAY + week * HEATMAP.WEEK_DELAY_INCREMENT + day * HEATMAP.DAY_DELAY_INCREMENT}ms"
-        >
-          <title>${key}: ${amount} activities</title>
-        </rect>
-      `);
-
-      currentDate.setUTCDate(currentDate.getUTCDate() + 1);
-    }
-  }
-
-  const monthNames = [
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
-  ] as const;
-
-  const monthLabels: string[] = [];
-  let prevMonth: number | undefined;
-  for (let week = 0; week < weeks; week++) {
-    const weekStart = new Date(startDate);
-    weekStart.setUTCDate(startDate.getUTCDate() + week * HEATMAP.DAYS_PER_WEEK);
-    const month = weekStart.getUTCMonth();
-    if (week === 0 || month !== prevMonth) {
-      monthLabels.push(
-        `<text x="${gridX + week * gridStep}" y="${monthLabelY}" class="month-label">${monthNames[month]}</text>`,
-      );
-      prevMonth = month;
-    }
-  }
-
-  // Day labels
-  const dayLabels = ["Sun", "", "Tue", "", "Thu", "", "Sat"];
-  const dayLabelsSvg = dayLabels
-    .map((label, i) =>
-      label
-        ? `<text x="${dayLabelX}" y="${gridY + i * gridStep + dayLabelBaselineOffset}" class="day-label">${label}</text>`
-        : "",
-    )
-    .join("");
+  const cells = renderCells(
+    activityMap,
+    maxAmount,
+    grid,
+    weeks,
+    startDate,
+    palette,
+    resolvedColors.titleColor,
+  );
+  const monthLabels = renderMonthLabels(weeks, startDate, grid);
+  const dayLabelsSvg = renderDayLabels(grid);
 
   const dims = getCardDimensions("activityHeatmap", "default");
   const headerFontSize = Number(
@@ -226,9 +337,9 @@ export function activityHeatmapTemplate(data: {
   <g transform="translate(${cardRadius > 70 ? 40 : 15}, 30)">
     <text x="0" y="0" class="header" ${fitActivityTitle(title, headerFontSize, dims.w - (cardRadius > 70 ? 80 : 30))}>${safeTitle}</text>
   </g>
-  ${monthLabels.join("")}
+  ${monthLabels}
   ${dayLabelsSvg}
-  ${cells.join("")}
+  ${cells}
 </svg>
 `);
 }

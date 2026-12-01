@@ -5,12 +5,6 @@ import {
   POSITIONING,
   SPACING,
   TYPOGRAPHY,
-  getCardDimensions,
-  getStatColor,
-  resolveCircleBaseColor,
-} from "@/lib/svg-templates/common";
-
-import {
   calculateDynamicFontSize,
   createRectElement,
   createStaggeredGroup,
@@ -19,6 +13,9 @@ import {
   fitCardText,
   generateCardBackground,
   generateCommonStyles,
+  getCardDimensions,
+  getStatColor,
+  resolveCircleBaseColor,
 } from "@/lib/svg-templates/common";
 import { getCardBorderRadius } from "@/lib/cards/style";
 import { processColorsForSVG } from "@/lib/color/gradients";
@@ -40,6 +37,75 @@ const fitLabel = (
   fontSize: number,
   weight: 400 | 600 = 400,
 ): string => fitCardText(label, maxWidth, fontSize, weight);
+
+/**
+ * The count a pie legend row shows, with its share of the total when the
+ * caller asked for percentages.
+ *
+ * @param count - The row's count.
+ * @param share - The row's share of the total, as a fraction.
+ * @param showPercentages - Whether the share is appended.
+ * @returns The row's value text.
+ * @source
+ */
+const legendText = (
+  count: number,
+  share: number,
+  showPercentages: boolean,
+): string => {
+  if (!showPercentages) return String(count);
+  const pct = (Math.max(0, share) * 100).toFixed(0);
+  return `${count} (${pct}%)`;
+};
+
+/**
+ * Picks the text anchor for a radar axis label from its angle's cosine.
+ *
+ * Labels on the right of the plot read outward to the right, labels on the
+ * left read outward to the left, and the ones near the vertical axis are
+ * centred so they do not collide with the axis line.
+ *
+ * @param cos - Cosine of the axis angle.
+ * @returns The anchor the label renders with.
+ * @source
+ */
+const labelAnchorFor = (cos: number): "start" | "middle" | "end" => {
+  if (cos > 0.35) return "start";
+  if (cos < -0.35) return "end";
+  return "middle";
+};
+
+/** Edges a radar axis label has to fit between. @source */
+type RadarLabelBounds = {
+  svgWidth: number;
+  radarChartX: number;
+  legendRightEdge: number;
+};
+
+/**
+ * Width a radar axis label may occupy before it is truncated.
+ *
+ * A label anchored at its start grows toward the card's right edge, one
+ * anchored at its end grows toward the legend, and a centred one is measured
+ * from both sides so it cannot reach either.
+ *
+ * @param anchor - The anchor the label renders with.
+ * @param lx - Label x within the card.
+ * @param bounds - Plot and legend edges of the card.
+ * @returns The available width in pixels, never negative.
+ * @source
+ */
+const labelBudget = (
+  anchor: "start" | "middle" | "end",
+  lx: number,
+  bounds: RadarLabelBounds,
+): number => {
+  const toRightEdge = bounds.svgWidth - 10 - bounds.radarChartX - lx;
+  const toLegend = bounds.radarChartX + lx - bounds.legendRightEdge;
+  if (anchor === "start") return Math.max(0, toRightEdge);
+  if (anchor === "end") return Math.max(0, toLegend);
+  return Math.max(0, Math.min(toLegend, toRightEdge) * 2);
+};
 
 /**
  * Render a left-aligned row label inside its own clipped viewport.
@@ -292,14 +358,13 @@ export const extraAnimeMangaStatsTemplate = (data: {
     105,
     Math.max(
       0,
-      ...data.stats.map((stat) => {
-        const pct = ((Math.max(0, stat.count) / totalForPie) * 100).toFixed(0);
-        return estimateCardTextWidth(
-          `${stat.count}${showPercentages ? ` (${pct}%)` : ""}`,
+      ...data.stats.map((stat) =>
+        estimateCardTextWidth(
+          legendText(stat.count, stat.count / totalForPie, showPercentages),
           TYPOGRAPHY.STAT_SIZE,
           600,
-        );
-      }),
+        ),
+      ),
     ),
   );
   const statsContentWithPie = data.stats
@@ -307,8 +372,6 @@ export const extraAnimeMangaStatsTemplate = (data: {
       const isFavorite = showFavorites && data.favorites?.includes(stat.name);
       const heartLegendSVG = heartSVG.replace('x="-18"', 'x="-36"');
       const fillColor = statColor(index, stat.name);
-      const pct = ((Math.max(0, stat.count) / totalForPie) * 100).toFixed(0);
-      const pctSuffix = showPercentages ? ` (${pct}%)` : "";
       const content =
         `${isFavorite ? heartLegendSVG : ""}` +
         createRectElement(-20, 2, 12, 12, { rx: 3, fill: fillColor }) +
@@ -318,7 +381,7 @@ export const extraAnimeMangaStatsTemplate = (data: {
           "stat",
         ) +
         createFittedValue(
-          `${stat.count}${pctSuffix}`,
+          legendText(stat.count, stat.count / totalForPie, showPercentages),
           legendValueX,
           legendValueWidth,
         );
@@ -510,13 +573,7 @@ export const extraAnimeMangaStatsTemplate = (data: {
       const labelPad = 14;
       const lx = cx + (R + labelPad) * Math.cos(angle);
       const ly = cy + (R + labelPad) * Math.sin(angle);
-      const cos = Math.cos(angle);
-      let anchor: "start" | "middle" | "end" = "middle";
-      if (cos > 0.35) {
-        anchor = "start";
-      } else if (cos < -0.35) {
-        anchor = "end";
-      }
+      const anchor = labelAnchorFor(Math.cos(angle));
 
       return {
         i,
@@ -530,17 +587,11 @@ export const extraAnimeMangaStatsTemplate = (data: {
         anchor,
         label: fitLabel(
           s.name,
-          Math.max(
-            0,
-            anchor === "start"
-              ? svgWidth - 10 - radarChartX - lx
-              : anchor === "end"
-                ? radarChartX + lx - legendRightEdge
-                : Math.min(
-                    radarChartX + lx - legendRightEdge,
-                    svgWidth - 10 - radarChartX - lx,
-                  ) * 2,
-          ),
+          labelBudget(anchor, lx, {
+            svgWidth,
+            radarChartX,
+            legendRightEdge,
+          }),
           9,
           600,
         ),

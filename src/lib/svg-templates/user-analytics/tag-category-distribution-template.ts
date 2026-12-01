@@ -3,14 +3,12 @@ import type { TrustedSVG } from "@/lib/types/svg";
 
 import type { UserStatsData } from "@/lib/types/records";
 import {
-  getCardDimensions,
   SPACING,
   TYPOGRAPHY,
-} from "@/lib/svg-templates/common";
-import {
   calculateDynamicFontSize,
   generateCardBackground,
   generateCommonStyles,
+  getCardDimensions,
   toBarRows,
 } from "@/lib/svg-templates/common";
 import { escapeForXml, markTrustedSvg } from "@/lib/svg-markup";
@@ -128,7 +126,7 @@ export function tagCategoryDistributionTemplate(
       .map(
         (metric, i) => `
           <text class="stat" x="0" y="${90 + i * 19}">${escapeForXml(metric.label)}</text>
-          ${renderFittedText(colWidth, 90 + i * 19, metric.value, "stat-value", colWidth - 80, TYPOGRAPHY.STAT_VALUE_SIZE, "end")}`,
+          ${renderFittedText(colWidth, 90 + i * 19, metric.value, "stat-value", colWidth - 80, TYPOGRAPHY.STAT_VALUE_SIZE, { textAnchor: "end" })}`,
       )
       .join("");
     const bars = column.bars
@@ -142,7 +140,7 @@ export function tagCategoryDistributionTemplate(
         );
         return `
           ${renderFittedText(0, y + 10, bar.label, "stat", colWidth - 60, TYPOGRAPHY.STAT_SIZE)}
-          ${renderFittedText(colWidth, y + 10, countText, "stat", 55, TYPOGRAPHY.STAT_SIZE, "end")}
+          ${renderFittedText(colWidth, y + 10, countText, "stat", 55, TYPOGRAPHY.STAT_SIZE, { textAnchor: "end" })}
           <rect x="0" y="${y + 14}" width="${colWidth}" height="7" rx="3" fill="${resolvedColors.textColor}" opacity="0.14" />
           <rect x="0" y="${y + 14}" width="${barWidth}" height="7" rx="3" fill="${barColor}" />`;
       })
@@ -163,9 +161,9 @@ export function tagCategoryDistributionTemplate(
       <style>${generateCommonStyles(resolvedColors, titleSize)}</style>
       ${generateCardBackground(dims, getCardBorderRadius(input.styles.borderRadius), resolvedColors)}
       <g transform="translate(20, ${SPACING.HEADER_Y})" data-testid="card-title">
-        ${renderFittedText(0, 0, title, "header", dims.w - 40, titleSize, undefined, 600)}
+        ${renderFittedText(0, 0, title, "header", dims.w - 40, titleSize, { weight: 600 })}
       </g>
-      <g data-testid="main-card-body">${columns.map(renderColumn).join("")}</g>
+      <g data-testid="main-card-body">${columns.map((column, index) => renderColumn(column, index)).join("")}</g>
     </svg>
   `);
 }

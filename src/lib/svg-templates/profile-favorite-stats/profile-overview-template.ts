@@ -20,6 +20,214 @@ import { generateCommonStyles } from "../common/style-generators";
 import { generateCardBackground } from "../common/base-template-utils";
 
 /**
+ * Geometry and content the header row needs.
+ *
+ * Passed as one object because every field is a derived layout value rather
+ * than a separate argument the caller has to order correctly.
+ * @source
+ */
+type ProfileHeaderInput = {
+  username: string;
+  safeUsername: string;
+  /** Account-age label, empty when the record has no creation date. */
+  activeLabel: string;
+  isDefault: boolean;
+  isMinimal: boolean;
+  cardWidth: number;
+  headerX: number;
+  headerWidth: number;
+  titleFontSize: number;
+  showAvatar: boolean;
+  avatarSize: number;
+  avatarRadius: number;
+  hrefAttr: string;
+  ringColor: string;
+};
+
+/**
+ * High-level counters the body draws, already normalised for the variant.
+ * @source
+ */
+type ProfileBodyInput = {
+  animeCount: number;
+  mangaCount: number;
+  daysWatched: number;
+  chaptersRead: number;
+  isMinimal: boolean;
+};
+
+/**
+ * Left edge of the title, clear of the avatar when one is drawn.
+ *
+ * The default avatar is wider than the compact one, so the text starts further
+ * right there.
+ *
+ * @param showAvatar - Whether an avatar is drawn beside the title.
+ * @param isDefault - Whether the default variant is rendered.
+ * @returns The title's x offset in pixels.
+ * @source
+ */
+function titleOffsetX(showAvatar: boolean, isDefault: boolean): number {
+  if (!showAvatar) return 20;
+  return isDefault ? 100 : 78;
+}
+
+/**
+ * Days watched, rounded from the stored minutes.
+ * @param animeStats - The user's anime statistics.
+ * @returns Whole days, 0 when the stored minutes are unusable.
+ * @source
+ */
+function daysWatchedFrom(animeStats: UserStatistics["anime"]): number {
+  return Math.round(
+    (toFiniteNumber(animeStats.minutesWatched, { fallback: 0 }) ?? 0) /
+      (60 * 24),
+  );
+}
+
+/**
+ * Whole years between account creation and now.
+ * @param createdAt - Account creation time in seconds, when the record has it.
+ * @returns The age in years, at least one, or undefined when unknown.
+ * @source
+ */
+function activeYearsFrom(createdAt: number | undefined): number | undefined {
+  if (!createdAt) return undefined;
+  const seconds = Date.now() / 1000 - createdAt;
+  return Math.max(1, Math.floor(seconds / (365.25 * 24 * 60 * 60)));
+}
+
+/**
+ * Names the account age twice: as a sentence for the `desc` and as a label
+ * beside the title.
+ * @param yearsActive - Account age in years, or undefined when unknown.
+ * @returns The sentence and the label, both empty when the age is unknown.
+ * @source
+ */
+function describeActiveYears(yearsActive: number | undefined): {
+  sentence: string;
+  label: string;
+} {
+  if (!yearsActive) return { sentence: "", label: "" };
+  const suffix = yearsActive > 1 ? "s" : "";
+  return {
+    sentence: `Active for ${yearsActive} year${suffix}.`,
+    label: `${yearsActive} year${suffix} active`,
+  };
+}
+
+/**
+ * Places the account-age label: under the title on the full variants, and at
+ * the far right of the header on the minimal one.
+ * @param input - Header layout.
+ * @returns The label element.
+ * @source
+ */
+function renderActiveYears(input: ProfileHeaderInput): string {
+  const x = input.isMinimal ? 280 : input.headerX;
+  const y = input.isMinimal ? 30 : 53;
+  const anchor = input.isMinimal ? 'text-anchor="end"' : "";
+  const width = input.isMinimal ? 90 : input.cardWidth - input.headerX - 20;
+  return `<text class="stat-label" x="${x}" y="${y}" ${anchor} ${fitText(input.activeLabel, width, 12)}>${input.activeLabel}</text>`;
+}
+
+/**
+ * Draws the circular avatar the two full variants show.
+ * @param input - Header layout, with the image href already built.
+ * @returns The avatar group.
+ * @source
+ */
+function renderAvatar(input: ProfileHeaderInput): string {
+  const offsetY = input.isDefault ? 10 : 12;
+  return `<g transform="translate(20, ${offsetY})">
+          <clipPath id="avatar-clip">
+            <circle cx="${input.avatarRadius}" cy="${input.avatarRadius}" r="${input.avatarRadius}"/>
+          </clipPath>
+          <image x="0" y="0" width="${input.avatarSize}" height="${input.avatarSize}" ${input.hrefAttr}
+            clip-path="url(#avatar-clip)" preserveAspectRatio="xMidYMid slice"/>
+          <circle cx="${input.avatarRadius}" cy="${input.avatarRadius}" r="${input.avatarRadius}" fill="none" stroke="${input.ringColor}" stroke-width="${PROFILE.AVATAR_STROKE_WIDTH}"/>
+        </g>`;
+}
+
+/**
+ * Title, account-age label, and avatar.
+ * @param input - Header layout.
+ * @returns The header fragments, empty where a part does not apply.
+ * @source
+ */
+function renderHeader(input: ProfileHeaderInput): string {
+  const titleY = input.isMinimal ? 30 : 33;
+  const activeYears = input.activeLabel ? renderActiveYears(input) : "";
+  const avatar = input.showAvatar ? renderAvatar(input) : "";
+  return `<g data-testid="card-title" transform="translate(${input.headerX}, ${titleY})">
+    <text x="0" y="0" class="header" ${fitText(input.username, input.headerWidth, input.titleFontSize)}>${input.safeUsername}</text>
+  </g>
+  ${activeYears}
+  ${avatar}`;
+}
+
+/**
+ * Body of the default variant: one column per media type.
+ * @param input - The counters to show.
+ * @returns The body group.
+ * @source
+ */
+function renderDefaultBody(input: ProfileBodyInput): string {
+  const sections = [
+    {
+      label: "ANIME",
+      count: input.animeCount,
+      detail: `${input.daysWatched} days watched`,
+    },
+    {
+      label: "MANGA",
+      count: input.mangaCount,
+      detail: `${input.chaptersRead} chapters read`,
+    },
+  ]
+    .map(
+      (item, index) => `
+              <g class="stagger" style="animation-delay: ${ANIMATION.BASE_DELAY - 150 + index * 150}ms" transform="translate(${index * PROFILE.SECTION_SPACING}, 0)">
+                <text class="section-title" x="0" y="0">${item.label}</text>
+                <text x="0" y="20" ${fitText(`${item.count} titles`, 110, 14)}><tspan class="stat-value">${item.count}</tspan><tspan class="stat-label"> titles</tspan></text>
+                <text class="stat-label" x="0" y="40" ${fitText(item.detail, 110, 12)}>${item.detail}</text>
+              </g>`,
+    )
+    .join("");
+  return `<g data-testid="main-card-body" transform="translate(20, 100)">
+          ${sections}
+        </g>`;
+}
+
+/**
+ * Body of the compact and minimal variants: four counters on one row.
+ * @param input - The counters to show.
+ * @returns The body group.
+ * @source
+ */
+function renderCompactBody(input: ProfileBodyInput): string {
+  const metrics = [
+    { label: "ANIME", value: input.animeCount },
+    { label: "MANGA", value: input.mangaCount },
+    { label: "DAYS", value: input.daysWatched },
+    { label: "CHAPTERS", value: input.chaptersRead },
+  ];
+  const offsetY = input.isMinimal ? 60 : 83;
+  const cells = metrics
+    .map(
+      (metric, index) => `
+              <g class="stagger" style="animation-delay: ${ANIMATION.BASE_DELAY - 150 + index * ANIMATION.FAST_INCREMENT}ms" transform="translate(${index * 67}, 0)">
+                <text class="stat-value" x="0" y="0" ${fitText(metric.value, 60, 14)}>${metric.value}</text>
+                <text class="metric-label" x="0" y="17">${metric.label}</text>
+              </g>`,
+    )
+    .join("");
+  return `<g data-testid="main-card-body" transform="translate(20, ${offsetY})">
+          ${cells}
+        </g>`;
+}
+
+/**
  * Renders the Profile Overview card showing avatar, display name, and high-level
  * counters (total anime, total manga, days watched, chapters read).
  * @param data - Template input including username, styles, statistics, and avatar.
@@ -54,57 +262,59 @@ export const profileOverviewTemplate = (data: {
 
   const animeStats = data.statistics.anime;
   const mangaStats = data.statistics.manga;
-
-  // Calculate days watched from minutes
-  const daysWatched = Math.round(
-    (toFiniteNumber(animeStats.minutesWatched, { fallback: 0 }) ?? 0) /
-      (60 * 24),
-  );
-
-  // Calculate years active if createdAt is available
-  const yearsActive = data.createdAt
-    ? Math.max(
-        1,
-        Math.floor(
-          (Date.now() / 1000 - data.createdAt) / (365.25 * 24 * 60 * 60),
-        ),
-      )
-    : undefined;
+  const daysWatched = daysWatchedFrom(animeStats);
+  const yearsActive = activeYearsFrom(data.createdAt);
+  const { sentence: yearsActiveText, label: activeLabel } =
+    describeActiveYears(yearsActive);
 
   const variant = data.variant ?? "default";
+  const isDefault = variant === "default";
+  const isMinimal = variant === "minimal";
   const dims = getCardDimensions("profileOverview", variant);
   const cardRadius = getCardBorderRadius(data.styles.borderRadius);
 
   const title = `${data.username}'s Profile`;
-  const safeTitle = escapeForXml(title);
-  const safeUsername = escapeForXml(data.username);
   const titleFontSize = Number.parseFloat(calculateDynamicFontSize(title));
 
   const avatarUrl =
     data.avatarDataUrl || data.avatar?.medium || data.avatar?.large;
-
-  const yearSuffix = yearsActive && yearsActive > 1 ? "s" : "";
-  const yearsActiveText = yearsActive
-    ? `Active for ${yearsActive} year${yearSuffix}.`
-    : "";
   const isDataUrl = data.avatarDataUrl?.startsWith("data:");
   const hrefAttr = isDataUrl
     ? `href="${escapeForXml(avatarUrl)}"`
     : `xlink:href="${escapeForXml(avatarUrl)}"`;
-  const isDefault = variant === "default";
-  const isMinimal = variant === "minimal";
+
   const showAvatar = !isMinimal && !!avatarUrl;
   const avatarSize = isDefault ? PROFILE.AVATAR_SIZE : 44;
-  const avatarRadius = avatarSize / 2;
-  const headerX = showAvatar ? (isDefault ? 100 : 78) : 20;
-  const headerWidth = isMinimal && yearsActive ? 160 : dims.w - headerX - 20;
-  const activeLabel = `${yearsActive} year${yearSuffix} active`;
-  const metrics = [
-    { label: "ANIME", value: animeStats.count },
-    { label: "MANGA", value: mangaStats.count },
-    { label: "DAYS", value: daysWatched },
-    { label: "CHAPTERS", value: mangaStats.chaptersRead },
-  ];
+  const headerX = titleOffsetX(showAvatar, isDefault);
+
+  const headerInput: ProfileHeaderInput = {
+    username: data.username,
+    safeUsername: escapeForXml(data.username),
+    activeLabel,
+    isDefault,
+    isMinimal,
+    cardWidth: dims.w,
+    headerX,
+    headerWidth: isMinimal && yearsActive ? 160 : dims.w - headerX - 20,
+    titleFontSize,
+    showAvatar,
+    avatarSize,
+    avatarRadius: avatarSize / 2,
+    hrefAttr,
+    ringColor: resolvedColors.circleColor,
+  };
+
+  const bodyInput: ProfileBodyInput = {
+    animeCount: animeStats.count,
+    mangaCount: mangaStats.count,
+    daysWatched,
+    chaptersRead: mangaStats.chaptersRead,
+    isMinimal,
+  };
+
+  const body = isDefault
+    ? renderDefaultBody(bodyInput)
+    : renderCompactBody(bodyInput);
 
   return markTrustedSvg(`
 <svg
@@ -118,7 +328,7 @@ export const profileOverviewTemplate = (data: {
   aria-labelledby="title-id desc-id"
 >
   ${gradientDefs ? `<defs>${gradientDefs}</defs>` : ""}
-  <title id="title-id">${safeTitle}</title>
+  <title id="title-id">${escapeForXml(title)}</title>
   <desc id="desc-id">
     Anime: ${animeStats.count} titles, ${daysWatched} days watched.
     Manga: ${mangaStats.count} titles, ${mangaStats.chaptersRead} chapters read.
@@ -139,63 +349,8 @@ export const profileOverviewTemplate = (data: {
 
   ${generateCardBackground(dims, cardRadius, resolvedColors)}
 
-  <g data-testid="card-title" transform="translate(${headerX}, ${isMinimal ? 30 : 33})">
-    <text x="0" y="0" class="header" ${fitText(data.username, headerWidth, titleFontSize)}>${safeUsername}</text>
-  </g>
-  ${
-    yearsActive
-      ? `<text class="stat-label" x="${isMinimal ? 280 : headerX}" y="${isMinimal ? 30 : 53}" ${isMinimal ? 'text-anchor="end"' : ""} ${fitText(activeLabel, isMinimal ? 90 : dims.w - headerX - 20, 12)}>${activeLabel}</text>`
-      : ""
-  }
-  ${
-    showAvatar
-      ? `<g transform="translate(20, ${isDefault ? 10 : 12})">
-          <clipPath id="avatar-clip">
-            <circle cx="${avatarRadius}" cy="${avatarRadius}" r="${avatarRadius}"/>
-          </clipPath>
-          <image x="0" y="0" width="${avatarSize}" height="${avatarSize}" ${hrefAttr}
-            clip-path="url(#avatar-clip)" preserveAspectRatio="xMidYMid slice"/>
-          <circle cx="${avatarRadius}" cy="${avatarRadius}" r="${avatarRadius}" fill="none" stroke="${resolvedColors.circleColor}" stroke-width="${PROFILE.AVATAR_STROKE_WIDTH}"/>
-        </g>`
-      : ""
-  }
-  ${
-    isDefault
-      ? `<g data-testid="main-card-body" transform="translate(20, 100)">
-          ${[
-            {
-              label: "ANIME",
-              count: animeStats.count,
-              detail: `${daysWatched} days watched`,
-            },
-            {
-              label: "MANGA",
-              count: mangaStats.count,
-              detail: `${mangaStats.chaptersRead} chapters read`,
-            },
-          ]
-            .map(
-              (item, index) => `
-              <g class="stagger" style="animation-delay: ${ANIMATION.BASE_DELAY - 150 + index * 150}ms" transform="translate(${index * PROFILE.SECTION_SPACING}, 0)">
-                <text class="section-title" x="0" y="0">${item.label}</text>
-                <text x="0" y="20" ${fitText(`${item.count} titles`, 110, 14)}><tspan class="stat-value">${item.count}</tspan><tspan class="stat-label"> titles</tspan></text>
-                <text class="stat-label" x="0" y="40" ${fitText(item.detail, 110, 12)}>${item.detail}</text>
-              </g>`,
-            )
-            .join("")}
-        </g>`
-      : `<g data-testid="main-card-body" transform="translate(20, ${isMinimal ? 60 : 83})">
-          ${metrics
-            .map(
-              (metric, index) => `
-              <g class="stagger" style="animation-delay: ${ANIMATION.BASE_DELAY - 150 + index * ANIMATION.FAST_INCREMENT}ms" transform="translate(${index * 67}, 0)">
-                <text class="stat-value" x="0" y="0" ${fitText(metric.value, 60, 14)}>${metric.value}</text>
-                <text class="metric-label" x="0" y="17">${metric.label}</text>
-              </g>`,
-            )
-            .join("")}
-        </g>`
-  }
+  ${renderHeader(headerInput)}
+  ${body}
 </svg>
 `);
 };

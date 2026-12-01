@@ -2,12 +2,14 @@ import type { ColorValue } from "../../types/card";
 import type { TrustedSVG } from "../../types/svg";
 import { MILESTONES } from "../common/constants";
 import { getCardDimensions } from "../common/dimensions";
-import { estimateCardTextWidth } from "../common/text-metrics";
+import {
+  calculateDynamicFontSize,
+  estimateCardTextWidth,
+} from "../common/text-metrics";
 import { toSvgIdFragment } from "@/lib/svg-templates/completion-progress-stats/completion-progress-stats";
 import { escapeForXml, markTrustedSvg } from "@/lib/svg-markup";
 import { getCardBorderRadius } from "@/lib/cards/style";
 import { processColorsForSVG } from "@/lib/color/gradients";
-import { calculateDynamicFontSize } from "../common/text-metrics";
 
 interface SocialMilestonesTemplateInput {
   username: string;

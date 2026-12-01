@@ -110,6 +110,15 @@ function estimateTextWidthPx(
  * The size is emitted as an inline `style`, not a `font-size` attribute:
  * presentation attributes lose to the stylesheet's `font:` shorthand, so an
  * attribute would be silently ignored.
+ *
+ * @param x - Text x coordinate.
+ * @param y - Text y coordinate.
+ * @param text - The string to draw.
+ * @param className - Stylesheet class for the text.
+ * @param maxWidth - Budget the text must fit, in pixels.
+ * @param fontSize - Preferred font size, before shrinking.
+ * @param options - Anchor and weight the element renders with.
+ * @returns The `<text>` element, with an inline font size when it had to shrink.
  * @source
  */
 export function renderFittedText(
@@ -119,9 +128,9 @@ export function renderFittedText(
   className: string,
   maxWidth: number,
   fontSize: number,
-  textAnchor?: "end",
-  weight: CardFontWeight = 600,
+  options: { textAnchor?: "end"; weight?: CardFontWeight } = {},
 ): string {
+  const { textAnchor, weight = 600 } = options;
   const fittedSize = fitCardFontSize(
     text,
     maxWidth,
@@ -164,7 +173,7 @@ function renderMetricsBlock(
           "stat-value",
           valueWidth,
           TYPOGRAPHY.STAT_VALUE_SIZE,
-          "end",
+          { textAnchor: "end" },
         );
 
       return createStaggeredGroup(
@@ -247,7 +256,7 @@ function renderBarsBlock(
           "stat",
           maxCountW,
           TYPOGRAPHY.STAT_SIZE,
-          "end",
+          { textAnchor: "end" },
         );
 
       return createStaggeredGroup(
@@ -375,7 +384,7 @@ export function comparativeTwoColumnTemplate(
       </style>
       ${generateCardBackground(dims, cardRadius, resolvedColors)}
       <g transform="translate(20, ${SPACING.HEADER_Y})" data-testid="card-title">
-        ${renderFittedText(0, 0, fullTitle, "header", dims.w - 40, headerFontSize, undefined, 600)}
+        ${renderFittedText(0, 0, fullTitle, "header", dims.w - 40, headerFontSize, { weight: 600 })}
       </g>
 
       <g data-testid="main-card-body">
