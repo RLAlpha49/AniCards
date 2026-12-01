@@ -138,6 +138,52 @@ async function selectInactiveUserIds(
 }
 
 /**
+ * Where one deletion in the sweep stands.
+ * @source
+ */
+type DeletionTally = {
+  /** Users whose keys were removed. */
+  deleted: number;
+  /** Users whose deletion threw; they are retried by the next run. */
+  failed: number;
+};
+
+/**
+ * Deletes a batch of stored users, one at a time.
+ *
+ * Sequential on purpose: each deletion is a multi-key Redis write, and running
+ * them together would let one failure hide which users were actually removed.
+ * Recursion over the remaining list keeps the await out of a loop body.
+ *
+ * @param ids - User IDs still to delete.
+ * @param index - Position in `ids` to delete next.
+ * @returns How many were deleted and how many failed.
+ * @source
+ */
+async function deleteUsersSequentially(
+  ids: string[],
+  index = 0,
+): Promise<DeletionTally> {
+  if (index >= ids.length) return { deleted: 0, failed: 0 };
+  const id = ids[index];
+  let tally: DeletionTally;
+  try {
+    await deleteUserStorage(id);
+    tally = { deleted: 1, failed: 0 };
+  } catch (error) {
+    tally = { deleted: 0, failed: 1 };
+    log.error(
+      `Failed to delete user ${id}: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  const remainder = await deleteUsersSequentially(ids, index + 1);
+  return {
+    deleted: tally.deleted + remainder.deleted,
+    failed: tally.failed + remainder.failed,
+  };
+}
+
+/**
  * Removes stored users that have no activity key and are past the window.
  *
  * Each deletion goes through `deleteUserStorage`, which owns the full list of
@@ -171,24 +217,16 @@ export async function sweepInactiveUsers(
   const { inactive, oldEnough } = await selectInactiveUserIds(userIds, cutoff);
   const batch = oldEnough.slice(0, limit);
 
-  let deleted = 0;
-  let failed = 0;
-  if (!dryRun) {
-    for (const id of batch) {
-      try {
-        await deleteUserStorage(id);
-        deleted++;
-      } catch (error) {
-        failed++;
-        log.error(
-          `Failed to delete user ${id}: ${error instanceof Error ? error.message : String(error)}`,
-        );
-      }
-    }
-  }
+  const { deleted, failed } = dryRun
+    ? { deleted: 0, failed: 0 }
+    : await deleteUsersSequentially(batch);
+
+  const removalSummary = dryRun
+    ? `${batch.length} would be removed`
+    : `${deleted} removed, ${failed} failed`;
 
   log.log(
-    `${dryRun ? "Dry run" : "Sweep"}: ${userIds.length} stored users, ${inactive.length} without ${USER_ACTIVITY_KEY_PREFIX}*, ${oldEnough.length} past the window, ${dryRun ? `${batch.length} would be removed` : `${deleted} removed, ${failed} failed`}.`,
+    `${dryRun ? "Dry run" : "Sweep"}: ${userIds.length} stored users, ${inactive.length} without ${USER_ACTIVITY_KEY_PREFIX}*, ${oldEnough.length} past the window, ${removalSummary}.`,
   );
 
   return {

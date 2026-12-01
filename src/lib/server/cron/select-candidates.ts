@@ -160,6 +160,62 @@ function collectEligibleRefreshCandidates(
   }
 }
 
+/**
+ * Reads one window of the refresh index, then the next.
+ *
+ * Recursive rather than a loop because each page is a Redis round trip whose
+ * starting offset depends on how many pages were already read, so the reads
+ * cannot be batched into one `Promise.all`.
+ *
+ * @param pageNumber - Zero-based page about to be read.
+ * @param totalUsers - Size of the refresh index.
+ * @param pageSize - Entries read per page.
+ * @param batchSize - Eligible users this run needs.
+ * @param selection - Accumulator filled in place.
+ * @param seenUserIds - IDs already collected, shared across pages.
+ * @source
+ */
+async function readRefreshIndexWindow(
+  pageNumber: number,
+  totalUsers: number,
+  pageSize: number,
+  batchSize: number,
+  selection: UserRefreshIndexSelection,
+  seenUserIds: Set<string>,
+): Promise<void> {
+  if (
+    pageNumber >= INDEX_WINDOW_PAGE_LIMIT ||
+    selection.eligibleUsers.length >= batchSize
+  ) {
+    return;
+  }
+
+  const start = pageNumber * pageSize;
+  if (start >= totalUsers) {
+    selection.indexExhausted = true;
+    return;
+  }
+
+  selection.indexPagesRead++;
+  selection.indexExhausted = start + pageSize >= totalUsers;
+
+  const page = await readRefreshIndexPage(start, pageSize, seenUserIds);
+  if (page) {
+    selection.fetchedCandidateIds.push(...page.candidateIds);
+    selection.cooldownResults.push(...page.cooldowns);
+    collectEligibleRefreshCandidates(page, selection, batchSize);
+  }
+
+  await readRefreshIndexWindow(
+    pageNumber + 1,
+    totalUsers,
+    pageSize,
+    batchSize,
+    selection,
+    seenUserIds,
+  );
+}
+
 export async function selectRefreshIndexUsers(
   totalUsers: number,
 ): Promise<UserRefreshIndexSelection> {
@@ -177,28 +233,14 @@ export async function selectRefreshIndexUsers(
   };
   const seenUserIds = new Set<string>();
 
-  for (
-    let pageNumber = 0;
-    pageNumber < INDEX_WINDOW_PAGE_LIMIT &&
-    selection.eligibleUsers.length < batchSize;
-    pageNumber++
-  ) {
-    const start = pageNumber * pageSize;
-    if (start >= totalUsers) {
-      selection.indexExhausted = true;
-      break;
-    }
-
-    selection.indexPagesRead++;
-    selection.indexExhausted = start + pageSize >= totalUsers;
-
-    const page = await readRefreshIndexPage(start, pageSize, seenUserIds);
-    if (!page) continue;
-
-    selection.fetchedCandidateIds.push(...page.candidateIds);
-    selection.cooldownResults.push(...page.cooldowns);
-    collectEligibleRefreshCandidates(page, selection, batchSize);
-  }
+  await readRefreshIndexWindow(
+    0,
+    totalUsers,
+    pageSize,
+    batchSize,
+    selection,
+    seenUserIds,
+  );
 
   return selection;
 }
