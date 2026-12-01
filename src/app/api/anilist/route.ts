@@ -8,7 +8,11 @@ import {
   jsonWithCors,
 } from "@/lib/api-utils";
 import { trackUserActionError } from "@/lib/error-tracking";
-import { categorizeByStatusCode, categorizeError } from "@/lib/error-messages";
+import {
+  categorizeByStatusCode,
+  categorizeError,
+  type ErrorCategory,
+} from "@/lib/error-messages";
 import { createLogger } from "@/lib/log";
 
 const log = createLogger("AniList API");
@@ -225,6 +229,57 @@ async function makeAniListRequest(
   return json.data;
 }
 
+/** Status and category an upstream failure is reported with. @source */
+type UpstreamFailure = {
+  /** Message the response body carries. */
+  message: string;
+  /** Status the response is sent with. */
+  statusCode: number;
+  /** Category the failure is tracked under. */
+  category: ErrorCategory;
+};
+
+/**
+ * Reads the status AniList reported and the category it belongs to.
+ *
+ * A thrown failure carries `status: <code>` when the upstream call failed, and
+ * no status when something else broke, which is a server error here.
+ *
+ * @param error - The value the request threw.
+ * @returns The message, status, and category to report.
+ * @source
+ */
+function describeFailure(error: unknown): UpstreamFailure {
+  const message = error instanceof Error ? error.message : "Unknown error";
+  const statusMatch = /status:\s?(\d+)/.exec(message);
+  const statusCode = statusMatch ? Number.parseInt(statusMatch[1], 10) : 500;
+  return {
+    message,
+    statusCode,
+    category:
+      statusCode === 500
+        ? categorizeError(message)
+        : categorizeByStatusCode(statusCode),
+  };
+}
+
+/**
+ * Writes the access log line for a completed request.
+ *
+ * @param operation - Name and caller the AniList operation reports itself as.
+ * @param duration - Time the request took, in milliseconds.
+ * @source
+ */
+function logCompletedRequest(operation: OperationInfo, duration: number): void {
+  if (duration > 1000) {
+    log.warn(`Slow request detected: ${operation.name} took ${duration}ms`);
+  }
+  log.log(
+    `Anilist response: ${operation.name} [200] ${duration}ms | Identifier: ${operation.userIdentifier}`,
+  );
+  log.log(`Anilist operation ${operation.name} completed successfully.`);
+}
+
 /**
  * Proxy endpoint for AniList GraphQL requests that enforces origin guards and analytics.
  * @param request - Incoming POST request from the client.
@@ -275,18 +330,7 @@ export async function POST(request: Request) {
     const data = await makeAniListRequest(requestData, request);
 
     const duration = Date.now() - startTime;
-
-    if (duration > 1000) {
-      log.warn(
-        `Slow request detected: ${operationInfo.name} took ${duration}ms`,
-      );
-    }
-
-    log.log(
-      `Anilist response: ${operationInfo.name} [200] ${duration}ms | Identifier: ${operationInfo.userIdentifier}`,
-    );
-
-    log.log(`Anilist operation ${operationInfo.name} completed successfully.`);
+    logCompletedRequest(operationInfo, duration);
 
     await trackAnalytics(
       buildAnalyticsMetricKey("anilist_api", "successful_requests"),
@@ -294,8 +338,11 @@ export async function POST(request: Request) {
     return jsonWithCors(data, request);
   } catch (error: unknown) {
     const duration = Date.now() - startTime;
-    const errorMessage =
-      error instanceof Error ? error.message : "Unknown error";
+    const {
+      message: errorMessage,
+      statusCode,
+      category,
+    } = describeFailure(error);
 
     log.error(
       `Anilist failed: ${operationInfo.name} [${duration}ms] | Identifier: ${operationInfo.userIdentifier} - ${errorMessage}`,
@@ -305,21 +352,11 @@ export async function POST(request: Request) {
       log.error(`Stack Trace: ${error.stack}`);
     }
 
-    const statusPattern = /status:\s?(\d+)/;
-    const statusMatch = statusPattern.exec(errorMessage);
-    const statusCode = statusMatch ? Number.parseInt(statusMatch[1], 10) : 500;
-
-    // Determine error category using centralized categorization
-    const errorCategory =
-      statusCode === 500
-        ? categorizeError(errorMessage)
-        : categorizeByStatusCode(statusCode);
-
     // Track error with context
     trackUserActionError(
       `anilist_api_${operationInfo.name}`,
       error instanceof Error ? error : new Error(errorMessage),
-      errorCategory,
+      category,
       {
         userId: operationInfo.userIdentifier,
         statusCode,
