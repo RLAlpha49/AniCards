@@ -421,6 +421,21 @@
   .plate[data-state="closed"] {
     animation: none;
   }
+
+  .itemLink svg,
+  .primary,
+  .primary svg {
+    transition: none;
+  }
+
+  .itemLink:hover svg,
+  .itemLink:focus-visible svg,
+  .primary:active,
+  .primary:hover svg,
+  .primary:focus-visible svg {
+    rotate: none;
+    transform: none;
+  }
 }
 
 /* On a phone the plate runs nearly edge to edge, so the seal tucks into the
