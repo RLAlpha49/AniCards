@@ -42,16 +42,12 @@ const USER_STATS_RESPONSE_FIELDS = [
   "reviewsPage",
   "userReviews",
   "userRecommendations",
-  "animePlanning",
-  "animeCurrent",
-  "animeRewatched",
-  "animeCompleted",
-  "animeDropped",
-  "mangaPlanning",
-  "mangaCurrent",
-  "mangaReread",
-  "mangaCompleted",
-  "mangaDropped",
+  "animeListsByScore",
+  "animeListsByUpdatedTime",
+  "animeListsByRepeat",
+  "mangaListsByScore",
+  "mangaListsByUpdatedTime",
+  "mangaListsByRepeat",
 ] as const;
 
 /**

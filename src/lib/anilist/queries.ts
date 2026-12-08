@@ -292,12 +292,19 @@ const USER_STATS_PAGES = `
   }
 `;
 
-const USER_STATS_ANIME_LISTS = `
-  animePlanning: MediaListCollection(userId: $userId, type: ANIME, status: PLANNING, sort: SCORE_DESC) {
-    lists {
-      entries {
+/**
+ * Entry fields for the score-sorted anime collection.
+ *
+ * The two keys that read this collection are planning and completed, so this
+ * is the union of what their old fields asked for. `studios` carries no
+ * `isMain` argument: AniList ignores it on this connection and returns every
+ * studio, which is what the old completed field received.
+ * @source
+ */
+const ANIME_SCORE_ENTRY_FIELDS = `
         id
         score
+        progress
         media {
           id
           title {
@@ -308,92 +315,30 @@ const USER_STATS_ANIME_LISTS = `
           episodes
           averageScore
           format
-        }
-      }
-    }
-  }
-  animeCurrent: MediaListCollection(userId: $userId, type: ANIME, status: CURRENT, sort: UPDATED_TIME_DESC) {
-    lists {
-      entries {
-        id
-        progress
-        media {
-          id
-          title {
-            english
-            romaji
-            native
-          }
-          episodes
-          coverImage {
-            large
-            medium
-            color
-          }
-          format
           source
           season
           seasonYear
-        }
-      }
-    }
-  }
-  animeRewatched: MediaListCollection(userId: $userId, type: ANIME, sort: REPEAT_DESC) {
-    lists {
-      entries {
-        id
-        repeat
-        progress
-        score
-        media {
-          id
-          title {
-            english
-            romaji
-            native
-          }
-          episodes
-          format
-        }
-      }
-    }
-  }
-  animeCompleted: MediaListCollection(userId: $userId, type: ANIME, status: COMPLETED, sort: SCORE_DESC) {
-    lists {
-      entries {
-        id
-        score
-        progress
-        media {
-          id
-          title {
-            english
-            romaji
-            native
-          }
           genres
-          episodes
-          format
-          source
-          season
-          seasonYear
-          averageScore
-          studios(isMain: true) {
+          studios {
             nodes {
               id
               name
             }
           }
         }
-      }
-    }
-  }
-  animeDropped: MediaListCollection(userId: $userId, type: ANIME, status: DROPPED, sort: UPDATED_TIME_DESC) {
-    lists {
-      entries {
+`;
+
+/**
+ * Entry fields for the update-time-sorted anime collection.
+ *
+ * The current and dropped keys read it, so the cover art the currently
+ * watching card draws is here and nowhere else.
+ * @source
+ */
+const ANIME_UPDATED_ENTRY_FIELDS = `
         id
-        progress
         score
+        progress
         media {
           id
           title {
@@ -401,21 +346,49 @@ const USER_STATS_ANIME_LISTS = `
             romaji
             native
           }
+          episodes
+          coverImage {
+            large
+            medium
+            color
+          }
+          format
+          source
+          season
+          seasonYear
           genres
+        }
+`;
+
+/**
+ * Entry fields for the repeat-sorted anime collection.
+ * @source
+ */
+const ANIME_REPEAT_ENTRY_FIELDS = `
+        id
+        score
+        progress
+        repeat
+        media {
+          id
+          title {
+            english
+            romaji
+            native
+          }
           episodes
           format
         }
-      }
-    }
-  }
 `;
 
-const USER_STATS_MANGA_LISTS = `
-  mangaPlanning: MediaListCollection(userId: $userId, type: MANGA, status: PLANNING, sort: SCORE_DESC) {
-    lists {
-      entries {
+/**
+ * Entry fields for the score-sorted manga collection.
+ * @source
+ */
+const MANGA_SCORE_ENTRY_FIELDS = `
         id
         score
+        progress
         media {
           id
           title {
@@ -427,14 +400,17 @@ const USER_STATS_MANGA_LISTS = `
           volumes
           averageScore
           format
+          genres
         }
-      }
-    }
-  }
-  mangaCurrent: MediaListCollection(userId: $userId, type: MANGA, status: CURRENT, sort: UPDATED_TIME_DESC) {
-    lists {
-      entries {
+`;
+
+/**
+ * Entry fields for the update-time-sorted manga collection.
+ * @source
+ */
+const MANGA_UPDATED_ENTRY_FIELDS = `
         id
+        score
         progress
         media {
           id
@@ -451,17 +427,19 @@ const USER_STATS_MANGA_LISTS = `
             color
           }
           format
+          genres
         }
-      }
-    }
-  }
-  mangaReread: MediaListCollection(userId: $userId, type: MANGA, sort: REPEAT_DESC) {
-    lists {
-      entries {
+`;
+
+/**
+ * Entry fields for the repeat-sorted manga collection.
+ * @source
+ */
+const MANGA_REPEAT_ENTRY_FIELDS = `
         id
+        score
+        progress
         repeat
-        progress
-        score
         media {
           id
           title {
@@ -473,52 +451,44 @@ const USER_STATS_MANGA_LISTS = `
           volumes
           format
         }
-      }
-    }
-  }
-  mangaCompleted: MediaListCollection(userId: $userId, type: MANGA, status: COMPLETED, sort: SCORE_DESC) {
+`;
+
+/**
+ * Builds one media list field.
+ *
+ * @param alias - Response key the collection is read from.
+ * @param type - Media type the collection holds.
+ * @param sort - Server order, which decides the order of equal entries.
+ * @param entryFields - Selection set for one entry.
+ * @returns The GraphQL field.
+ * @source
+ */
+const mediaListCollection = (
+  alias: string,
+  type: "ANIME" | "MANGA",
+  sort: "SCORE_DESC" | "UPDATED_TIME_DESC" | "REPEAT_DESC",
+  entryFields: string,
+) => `
+  ${alias}: MediaListCollection(userId: $userId, type: ${type}, sort: ${sort}) {
     lists {
+      status
       entries {
-        id
-        score
-        progress
-        media {
-          id
-          title {
-            english
-            romaji
-            native
-          }
-          genres
-          chapters
-          volumes
-          format
-          averageScore
-        }
-      }
+${entryFields}      }
     }
   }
-  mangaDropped: MediaListCollection(userId: $userId, type: MANGA, status: DROPPED, sort: UPDATED_TIME_DESC) {
-    lists {
-      entries {
-        id
-        progress
-        score
-        media {
-          id
-          title {
-            english
-            romaji
-            native
-          }
-          genres
-          chapters
-          volumes
-          format
-        }
-      }
-    }
-  }
+`;
+
+/**
+ * Every media list the cards read, as one collection per type and order.
+ * @source
+ */
+const USER_STATS_MEDIA_LISTS = `
+${mediaListCollection("animeListsByScore", "ANIME", "SCORE_DESC", ANIME_SCORE_ENTRY_FIELDS)}
+${mediaListCollection("animeListsByUpdatedTime", "ANIME", "UPDATED_TIME_DESC", ANIME_UPDATED_ENTRY_FIELDS)}
+${mediaListCollection("animeListsByRepeat", "ANIME", "REPEAT_DESC", ANIME_REPEAT_ENTRY_FIELDS)}
+${mediaListCollection("mangaListsByScore", "MANGA", "SCORE_DESC", MANGA_SCORE_ENTRY_FIELDS)}
+${mediaListCollection("mangaListsByUpdatedTime", "MANGA", "UPDATED_TIME_DESC", MANGA_UPDATED_ENTRY_FIELDS)}
+${mediaListCollection("mangaListsByRepeat", "MANGA", "REPEAT_DESC", MANGA_REPEAT_ENTRY_FIELDS)}
 `;
 
 /**
@@ -530,7 +500,6 @@ export const USER_STATS_QUERY = `
   query GetUserStats($userId: Int!) {
     ${USER_STATS_USER_FIELDS}
     ${USER_STATS_PAGES}
-    ${USER_STATS_ANIME_LISTS}
-    ${USER_STATS_MANGA_LISTS}
+    ${USER_STATS_MEDIA_LISTS}
   }
 `;

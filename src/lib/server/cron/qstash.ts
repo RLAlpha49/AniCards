@@ -5,9 +5,16 @@ import { Client, type FlowControl } from "@upstash/qstash";
 /**
  * Flow control for the per-user refresh messages.
  *
- * AniList reports `x-ratelimit-limit: 30` for a minute, so `rate: 30` is the
- * whole budget one address has. The generator's `/api/anilist` calls share the same budget, so
- * the cron does not take more than half of it.
+ * AniList charges its rate limit per top-level field of the operation, not
+ * per request: one refresh costs fourteen of the thirty credits a minute allows
+ * (one `User`, seven `Page` fields, and six media list collections). A
+ * message rate is therefore not a credit rate, and a rate near the credit
+ * limit puts the cron fourteen times over it.
+ *
+ * One message every two minutes is seven credits a minute, which leaves the
+ * generator its own submit (fifteen credits) room to run. The dispatcher asks
+ * for at most five messages every half hour, so this ceiling only binds when
+ * retries stack up.
  *
  * `parallelism: 10` is the free plan ceiling. A pay-as-you-go account raises
  * the ceiling, so the value only needs to stay at or below it.
@@ -15,8 +22,8 @@ import { Client, type FlowControl } from "@upstash/qstash";
  */
 export const REFRESH_FLOW_CONTROL = {
   key: "anilist-refresh",
-  rate: 30,
-  period: "1m",
+  rate: 1,
+  period: "2m",
   parallelism: 10,
 } satisfies FlowControl;
 

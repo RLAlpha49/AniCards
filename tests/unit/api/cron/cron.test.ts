@@ -457,8 +457,8 @@ describe("Cron dispatch API POST Endpoint", () => {
       expect(request.retries).toBe(3);
       expect(request.flowControl).toEqual({
         key: "anilist-refresh",
-        rate: 30,
-        period: "1m",
+        rate: 1,
+        period: "2m",
         parallelism: 10,
       });
     });

@@ -55,16 +55,12 @@ function createMockStatsPayload() {
     reviewsPage: { pageInfo: { total: 0 }, reviews: [] },
     userReviews: { pageInfo: { total: 0 }, reviews: [] },
     userRecommendations: { pageInfo: { total: 0 }, recommendations: [] },
-    animePlanning: { lists: [] },
-    animeCurrent: { lists: [] },
-    animeRewatched: { lists: [] },
-    animeCompleted: { lists: [] },
-    animeDropped: { lists: [] },
-    mangaPlanning: { lists: [] },
-    mangaCurrent: { lists: [] },
-    mangaReread: { lists: [] },
-    mangaCompleted: { lists: [] },
-    mangaDropped: { lists: [] },
+    animeListsByScore: { lists: [] },
+    animeListsByUpdatedTime: { lists: [] },
+    animeListsByRepeat: { lists: [] },
+    mangaListsByScore: { lists: [] },
+    mangaListsByUpdatedTime: { lists: [] },
+    mangaListsByRepeat: { lists: [] },
   };
 }
 

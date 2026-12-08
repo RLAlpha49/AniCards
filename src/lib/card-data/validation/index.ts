@@ -44,6 +44,7 @@ import {
   normalizeStoredSourceTotals,
   normalizeStoredStudioCollaborationTotals,
   pruneIfNeeded,
+  resolveMediaListCollections,
 } from "./validation-media-lists";
 import {
   computeAnimeGenreSynergyTotals,
@@ -188,6 +189,11 @@ export function validateAndNormalizeUserRecord(
 
   const statsData = user.stats as Partial<UserStatsData>;
 
+  // The stats query sends one collection per media type and sort; a stored
+  // record carries the per-status keys. The resolver returns the per-status
+  // keys for either shape.
+  const mediaLists = resolveMediaListCollections(statsData);
+
   const rawActivityHistory = statsData?.User?.stats?.activityHistory;
   const normalizedActivityHistory = Array.isArray(rawActivityHistory)
     ? rawActivityHistory
@@ -223,8 +229,8 @@ export function validateAndNormalizeUserRecord(
       ? storedAggregatesCandidate
       : undefined;
 
-  const completedRaw = statsData.animeCompleted;
-  const currentRaw = statsData.animeCurrent;
+  const completedRaw = mediaLists.animeCompleted;
+  const currentRaw = mediaLists.animeCurrent;
 
   const storedAnimeSourceTotals =
     normalizeStoredSourceTotals(
@@ -293,7 +299,7 @@ export function validateAndNormalizeUserRecord(
       ),
       // We limit the entries saved to the database to only what's needed for the cards
       animePlanning: (() => {
-        const raw = statsData.animePlanning;
+        const raw = mediaLists.animePlanning;
         const coll = normalizeMediaListCollection(raw);
         return pruneIfNeeded(raw, coll, (entries) =>
           [...entries]
@@ -305,7 +311,7 @@ export function validateAndNormalizeUserRecord(
         );
       })(),
       mangaPlanning: (() => {
-        const raw = statsData.mangaPlanning;
+        const raw = mediaLists.mangaPlanning;
         const coll = normalizeMediaListCollection(raw);
         return pruneIfNeeded(raw, coll, (entries) =>
           [...entries]
@@ -317,7 +323,7 @@ export function validateAndNormalizeUserRecord(
         );
       })(),
       animeCurrent: (() => {
-        const raw = statsData.animeCurrent;
+        const raw = mediaLists.animeCurrent;
         const coll = normalizeMediaListCollection(raw);
         return pruneIfNeeded(raw, coll, (entries) =>
           // Keep most recent items as returned by the AniList sort (UPDATED_TIME_DESC)
@@ -325,12 +331,12 @@ export function validateAndNormalizeUserRecord(
         );
       })(),
       mangaCurrent: (() => {
-        const raw = statsData.mangaCurrent;
+        const raw = mediaLists.mangaCurrent;
         const coll = normalizeMediaListCollection(raw);
         return pruneIfNeeded(raw, coll, (entries) => entries.slice(0, 6));
       })(),
       animeRewatched: (() => {
-        const raw = statsData.animeRewatched;
+        const raw = mediaLists.animeRewatched;
         const coll = normalizeMediaListCollection(raw);
         return pruneIfNeeded(raw, coll, (entries) =>
           [...entries]
@@ -339,7 +345,7 @@ export function validateAndNormalizeUserRecord(
         );
       })(),
       mangaReread: (() => {
-        const raw = statsData.mangaReread;
+        const raw = mediaLists.mangaReread;
         const coll = normalizeMediaListCollection(raw);
         return pruneIfNeeded(raw, coll, (entries) =>
           [...entries]
@@ -348,7 +354,7 @@ export function validateAndNormalizeUserRecord(
         );
       })(),
       animeCompleted: (() => {
-        const raw = statsData.animeCompleted;
+        const raw = mediaLists.animeCompleted;
         const coll = normalizeMediaListCollection(raw);
         return pruneIfNeeded(raw, coll, (entries) => {
           const topByScore = [...entries]
@@ -361,7 +367,7 @@ export function validateAndNormalizeUserRecord(
         });
       })(),
       mangaCompleted: (() => {
-        const raw = statsData.mangaCompleted;
+        const raw = mediaLists.mangaCompleted;
         const coll = normalizeMediaListCollection(raw);
         return pruneIfNeeded(raw, coll, (entries) => {
           const topByScore = [...entries]
@@ -374,7 +380,7 @@ export function validateAndNormalizeUserRecord(
         });
       })(),
       animeDropped: (() => {
-        const raw = statsData.animeDropped;
+        const raw = mediaLists.animeDropped;
         const coll = normalizeMediaListCollection(raw);
         return pruneIfNeeded(raw, coll, (entries) =>
           // Keep most recent items as returned by the AniList sort (UPDATED_TIME_DESC)
@@ -382,7 +388,7 @@ export function validateAndNormalizeUserRecord(
         );
       })(),
       mangaDropped: (() => {
-        const raw = statsData.mangaDropped;
+        const raw = mediaLists.mangaDropped;
         const coll = normalizeMediaListCollection(raw);
         return pruneIfNeeded(raw, coll, (entries) => entries.slice(0, 30));
       })(),

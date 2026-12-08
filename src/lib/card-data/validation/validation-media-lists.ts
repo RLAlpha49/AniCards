@@ -243,6 +243,260 @@ export const normalizeMediaListCollection = (
   };
 };
 
+/**
+ * Where each per-status list key is read from, and what it keeps.
+ *
+ * The stats query fetches one collection per media type and sort, and each
+ * collection carries lists of every status, so a key selects its status out of
+ * a shared collection. The rewatched keys have no status and take the whole
+ * collection, custom lists included, which is what their old field did.
+ *
+ * `entryFields` and `mediaFields` are not a schema: they are the fields each
+ * key was written with before the merge. Keeping the projection makes a
+ * refreshed record identical to one stored before it, so the first refresh
+ * after the change does not rewrite every user or move their card URLs.
+ * @source
+ */
+const MEDIA_LIST_SOURCES = {
+  animePlanning: {
+    collection: "animeListsByScore",
+    status: "PLANNING",
+    entryFields: ["id", "score"],
+    mediaFields: ["id", "title", "episodes", "averageScore", "format"],
+  },
+  animeCurrent: {
+    collection: "animeListsByUpdatedTime",
+    status: "CURRENT",
+    entryFields: ["id", "progress"],
+    mediaFields: [
+      "id",
+      "title",
+      "episodes",
+      "coverImage",
+      "format",
+      "source",
+      "season",
+      "seasonYear",
+    ],
+  },
+  animeRewatched: {
+    collection: "animeListsByRepeat",
+    status: null,
+    entryFields: ["id", "repeat", "progress", "score"],
+    mediaFields: ["id", "title", "episodes", "format"],
+  },
+  animeCompleted: {
+    collection: "animeListsByScore",
+    status: "COMPLETED",
+    entryFields: ["id", "score", "progress"],
+    mediaFields: [
+      "id",
+      "title",
+      "genres",
+      "episodes",
+      "format",
+      "source",
+      "season",
+      "seasonYear",
+      "averageScore",
+      "studios",
+    ],
+  },
+  animeDropped: {
+    collection: "animeListsByUpdatedTime",
+    status: "DROPPED",
+    entryFields: ["id", "progress", "score"],
+    mediaFields: ["id", "title", "genres", "episodes", "format"],
+  },
+  mangaPlanning: {
+    collection: "mangaListsByScore",
+    status: "PLANNING",
+    entryFields: ["id", "score"],
+    mediaFields: [
+      "id",
+      "title",
+      "chapters",
+      "volumes",
+      "averageScore",
+      "format",
+    ],
+  },
+  mangaCurrent: {
+    collection: "mangaListsByUpdatedTime",
+    status: "CURRENT",
+    entryFields: ["id", "progress"],
+    mediaFields: ["id", "title", "chapters", "volumes", "coverImage", "format"],
+  },
+  mangaReread: {
+    collection: "mangaListsByRepeat",
+    status: null,
+    entryFields: ["id", "repeat", "progress", "score"],
+    mediaFields: ["id", "title", "chapters", "volumes", "format"],
+  },
+  mangaCompleted: {
+    collection: "mangaListsByScore",
+    status: "COMPLETED",
+    entryFields: ["id", "score", "progress"],
+    mediaFields: [
+      "id",
+      "title",
+      "genres",
+      "chapters",
+      "volumes",
+      "format",
+      "averageScore",
+    ],
+  },
+  mangaDropped: {
+    collection: "mangaListsByUpdatedTime",
+    status: "DROPPED",
+    entryFields: ["id", "progress", "score"],
+    mediaFields: ["id", "title", "genres", "chapters", "volumes", "format"],
+  },
+} as const;
+
+/** One raw collection per per-status key, ready for normalization. @source */
+export type ResolvedMediaLists = Record<
+  keyof typeof MEDIA_LIST_SOURCES,
+  unknown
+>;
+
+/**
+ * Keeps the lists of one status and drops everything else.
+ *
+ * A default list names its status; a custom list has none. Dropping the
+ * others matters because a custom list repeats entries that already belong to
+ * a default list. `count` and `totalRepeat` are not carried over either, so
+ * the narrowed collection reports the totals a status-filtered query did.
+ *
+ * @param raw - Collection returned by AniList, or a stored one.
+ * @param status - Status the caller wants.
+ * @returns A collection holding only the lists of that status.
+ * @source
+ */
+const selectMediaListsByStatus = (raw: unknown, status: string): unknown => {
+  if (!raw || typeof raw !== "object") return raw;
+  const lists = (raw as { lists?: unknown }).lists;
+  if (!Array.isArray(lists)) return raw;
+
+  return {
+    lists: lists.filter(
+      (list) =>
+        !!list &&
+        typeof list === "object" &&
+        (list as { status?: unknown }).status === status,
+    ),
+  };
+};
+
+/**
+ * Copies the named fields of an object, skipping the ones it does not have.
+ * @param source - Object to read.
+ * @param fields - Field names to keep.
+ * @returns A new object with only those fields.
+ * @source
+ */
+const pickFields = (
+  source: Record<string, unknown>,
+  fields: readonly string[],
+): Record<string, unknown> => {
+  const picked: Record<string, unknown> = {};
+  for (const field of fields) {
+    if (field in source) picked[field] = source[field];
+  }
+  return picked;
+};
+
+/**
+ * Narrows every entry of a collection to the fields a key keeps.
+ *
+ * Only `entries` survives from each list. The old fields did not request a
+ * list name or status, and `pruneIfNeeded` treats a single list named `All`
+ * as already pruned, so passing those keys through could skip a prune the old
+ * shape always ran.
+ *
+ * @param raw - Collection to narrow.
+ * @param entryFields - Entry fields to keep.
+ * @param mediaFields - `media` fields to keep.
+ * @returns The narrowed collection, or the input when it is not one.
+ * @source
+ */
+const projectMediaListEntries = (
+  raw: unknown,
+  entryFields: readonly string[],
+  mediaFields: readonly string[],
+): unknown => {
+  if (!raw || typeof raw !== "object") return raw;
+  const lists = (raw as { lists?: unknown }).lists;
+  if (!Array.isArray(lists)) return raw;
+
+  return {
+    lists: lists.map((list) => {
+      const entries =
+        list && typeof list === "object"
+          ? (list as { entries?: unknown }).entries
+          : undefined;
+      if (!Array.isArray(entries)) return { entries: [] };
+
+      return {
+        entries: entries.map((entry) => {
+          if (!entry || typeof entry !== "object") return entry;
+          const source = entry as Record<string, unknown>;
+          const projected = pickFields(source, entryFields);
+          const media = source.media;
+          if (media && typeof media === "object") {
+            projected.media = pickFields(
+              media as Record<string, unknown>,
+              mediaFields,
+            );
+          }
+          return projected;
+        }),
+      };
+    }),
+  };
+};
+
+/**
+ * Reads the per-status list keys out of a stats payload.
+ *
+ * A payload from the current stats query holds the merged collections; a
+ * stored record holds the per-status keys themselves. A stored key is passed
+ * through untouched, so re-normalizing a record cannot change it.
+ *
+ * @param statsData - Stats payload from AniList, or the stats of a stored record.
+ * @returns One raw collection per per-status key.
+ * @source
+ */
+export const resolveMediaListCollections = (
+  statsData: unknown,
+): ResolvedMediaLists => {
+  const source =
+    statsData && typeof statsData === "object"
+      ? (statsData as Record<string, unknown>)
+      : {};
+  const resolved = {} as ResolvedMediaLists;
+
+  for (const key of Object.keys(
+    MEDIA_LIST_SOURCES,
+  ) as (keyof typeof MEDIA_LIST_SOURCES)[]) {
+    const { collection, status, entryFields, mediaFields } =
+      MEDIA_LIST_SOURCES[key];
+    const merged = source[collection];
+
+    if (merged === undefined) {
+      resolved[key] = source[key];
+      continue;
+    }
+
+    const narrowed =
+      status === null ? merged : selectMediaListsByStatus(merged, status);
+    resolved[key] = projectMediaListEntries(narrowed, entryFields, mediaFields);
+  }
+
+  return resolved;
+};
+
 export const isPrunedAllList = (raw: unknown): boolean =>
   !!raw &&
   typeof raw === "object" &&

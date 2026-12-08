@@ -335,6 +335,7 @@ export interface MediaListEntry {
 /** A list within MediaListCollection containing entries grouped by status. @source */
 interface MediaListGroup {
   name?: string;
+  status?: string | null;
   entries: MediaListEntry[];
 }
 
@@ -355,6 +356,12 @@ export interface UserStatsData {
   reviewsPage: ReviewsPage;
   userReviews?: UserReviewsPage;
   userRecommendations?: UserRecommendationsPage;
+  animeListsByScore?: MediaListCollection;
+  animeListsByUpdatedTime?: MediaListCollection;
+  animeListsByRepeat?: MediaListCollection;
+  mangaListsByScore?: MediaListCollection;
+  mangaListsByUpdatedTime?: MediaListCollection;
+  mangaListsByRepeat?: MediaListCollection;
   animePlanning?: MediaListCollection;
   mangaPlanning?: MediaListCollection;
   animeCurrent?: MediaListCollection;
