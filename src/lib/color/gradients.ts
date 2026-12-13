@@ -80,10 +80,8 @@ function isValidGradientStop(stop: unknown): boolean {
   if (typeof stop !== "object" || stop === null) return false;
   const s = stop as Record<string, unknown>;
 
-  // Validate color
   if (typeof s.color !== "string" || !isValidHexColor(s.color)) return false;
 
-  // Validate offset
   if (typeof s.offset !== "number" || s.offset < 0 || s.offset > 100)
     return false;
 
@@ -128,10 +126,8 @@ function isValidGradient(value: unknown): boolean {
 
   const grad = value as Record<string, unknown>;
 
-  // Validate type
   if (grad.type !== "linear" && grad.type !== "radial") return false;
 
-  // Validate stops
   if (!Array.isArray(grad.stops) || grad.stops.length < 2) return false;
 
   for (const stop of grad.stops) {

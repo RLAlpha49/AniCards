@@ -238,6 +238,7 @@
   color: var(--ink-faint);
 }
 
+/* Failed lookup block. The vermillion rule marks the error state. */
 .error {
   display: flex;
   align-items: flex-start;

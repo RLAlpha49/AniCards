@@ -442,6 +442,7 @@
   opacity: 0.7;
 }
 
+/* Generation blockers. The vermillion rule marks what stops generation. */
 .reviewBlockers {
   margin-top: 0.9rem;
   border-left: 2px solid var(--vermillion);

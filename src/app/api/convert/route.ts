@@ -155,7 +155,6 @@ export async function POST(request: NextRequest) {
     }
     let requestedFormat = normalizedFormat;
 
-    // Validate the svgUrl
     let parsedUrl;
     try {
       // Handle relative URLs by using the request origin as base

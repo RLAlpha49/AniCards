@@ -580,7 +580,6 @@ export function validateCardData(
   endpoint: string,
   request?: Request,
 ): NextResponse<ApiError> | null {
-  // Validate userId
   const userIdError = validateUserIdField(userId, endpoint, request);
   if (userIdError) return userIdError;
 
