@@ -58,56 +58,60 @@ export default function DarkModeToggle() {
       aria-label={`Switch to ${currentTheme === "dark" ? "light" : "dark"} mode`}
       role="switch"
       aria-checked={currentTheme === "dark"}
-      className="focus-visible:ring-primary relative inline-flex h-7 w-14 items-center rounded-full p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-      style={{
-        backgroundColor: currentTheme === "dark" ? "#e7e7e7" : "#D1D5DB",
-      }}
+      className="group relative inline-flex min-h-11 min-w-11 items-center justify-center focus:outline-none"
     >
-      {/* Sun (left) */}
-      <motion.span
-        className="absolute left-1 flex items-center justify-center"
-        aria-hidden
-        initial={false}
-        animate={sunAnimate}
-        transition={
-          reduceMotion
-            ? { duration: 0 }
-            : { type: "spring", stiffness: 300, damping: 30 }
-        }
-        style={{ color: "#917b0a" }}
-      >
-        <Sun className="h-5 w-5" strokeWidth={2.5} />
-      </motion.span>
-
-      {/* Moon (right) */}
-      <motion.span
-        className="absolute right-1 flex items-center justify-center text-gray-800 dark:text-gray-100"
-        aria-hidden
-        initial={false}
-        animate={moonAnimate}
-        transition={
-          reduceMotion
-            ? { duration: 0 }
-            : { type: "spring", stiffness: 300, damping: 30 }
-        }
-      >
-        <Moon className="h-5 w-5" />
-      </motion.span>
-
-      {/* Thumb */}
-      <motion.span
-        className="absolute h-6 w-6 rounded-full bg-white shadow-md"
-        initial={false}
-        animate={{ x: thumbX }}
-        transition={
-          reduceMotion
-            ? { duration: 0 }
-            : { type: "spring", stiffness: 700, damping: 30 }
-        }
+      <span
+        className="group-focus-visible:ring-primary relative inline-flex h-7 w-14 items-center rounded-full p-1 group-focus-visible:ring-2 group-focus-visible:ring-offset-2"
         style={{
-          backgroundColor: currentTheme === "dark" ? "#040a1b" : "#fff",
+          backgroundColor: currentTheme === "dark" ? "#e7e7e7" : "#D1D5DB",
         }}
-      />
+      >
+        {/* Sun (left) */}
+        <motion.span
+          className="absolute left-1 flex items-center justify-center"
+          aria-hidden
+          initial={false}
+          animate={sunAnimate}
+          transition={
+            reduceMotion
+              ? { duration: 0 }
+              : { type: "spring", stiffness: 300, damping: 30 }
+          }
+          style={{ color: "#917b0a" }}
+        >
+          <Sun className="h-5 w-5" strokeWidth={2.5} />
+        </motion.span>
+
+        {/* Moon (right) */}
+        <motion.span
+          className="absolute right-1 flex items-center justify-center text-gray-800 dark:text-gray-100"
+          aria-hidden
+          initial={false}
+          animate={moonAnimate}
+          transition={
+            reduceMotion
+              ? { duration: 0 }
+              : { type: "spring", stiffness: 300, damping: 30 }
+          }
+        >
+          <Moon className="h-5 w-5" />
+        </motion.span>
+
+        {/* Thumb */}
+        <motion.span
+          className="absolute h-6 w-6 rounded-full bg-white shadow-md"
+          initial={false}
+          animate={{ x: thumbX }}
+          transition={
+            reduceMotion
+              ? { duration: 0 }
+              : { type: "spring", stiffness: 700, damping: 30 }
+          }
+          style={{
+            backgroundColor: currentTheme === "dark" ? "#040a1b" : "#fff",
+          }}
+        />
+      </span>
     </motion.button>
   );
 }

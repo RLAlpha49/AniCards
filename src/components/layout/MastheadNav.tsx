@@ -104,7 +104,7 @@ export function MastheadMenu() {
       <SheetTrigger
         aria-label="Open navigation menu"
         className={cn(
-          "inline-grid h-9 w-9 place-items-center border transition-colors lg:hidden",
+          "inline-grid h-11 w-11 place-items-center border transition-colors lg:hidden",
           "rounded-none border-[#191512]/45 text-[#191512] hover:bg-[#191512] hover:text-[#f3e9d5] dark:border-[#ece1c9]/45 dark:text-[#ece1c9] dark:hover:bg-[#ece1c9] dark:hover:text-[#16120f]",
         )}
       >
