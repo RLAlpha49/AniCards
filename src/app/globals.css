@@ -20,11 +20,6 @@
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: var(--font-sans);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
   --color-ring: hsl(var(--ring));
   --color-input: hsl(var(--input));
   --color-border: var(--border);
@@ -53,9 +48,6 @@
 }
 
 :root {
-  --foreground-rgb: 0, 0, 0;
-  --background-start-rgb: 210, 215, 215;
-  --background-end-rgb: 240, 245, 245;
   --background: 0 0% 100%;
   --foreground: 0 0% 3.9%;
   --card: 0 0% 100%;
@@ -76,17 +68,9 @@
   --input: 0 0% 89.8%;
   --ring: 0 0% 3.9%;
   --radius: 0.5rem;
-  --chart-1: 12 76% 61%;
-  --chart-2: 173 58% 39%;
-  --chart-3: 197 37% 24%;
-  --chart-4: 43 74% 66%;
-  --chart-5: 27 87% 67%;
 }
 
 .dark {
-  --foreground-rgb: 230, 230, 255;
-  --background-start-rgb: 10, 25, 47;
-  --background-end-rgb: 20, 40, 65;
   --background: 210 50% 10%;
   --foreground: 210 50% 90%;
   --card: 210 50% 15%;
@@ -106,11 +90,6 @@
   --border: 210 50% 20%;
   --input: 210 50% 20%;
   --ring: 210 50% 70%;
-  --chart-1: 220 70% 50%;
-  --chart-2: 160 60% 45%;
-  --chart-3: 30 80% 55%;
-  --chart-4: 280 65% 60%;
-  --chart-5: 340 75% 55%;
 }
 
 body {
