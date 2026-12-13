@@ -29,24 +29,27 @@ const SOCIAL_LINKS = [
     icon: AniListBrand,
     name: "anilist",
     label: "AniList Profile",
-    hoverColor: "hover:text-blue-500 hover:border-blue-500/50",
-    bgHover: "hover:bg-blue-500/10",
+    hoverColor:
+      "hover:text-[var(--vermillion)] hover:border-[var(--vermillion)]/50",
+    bgHover: "hover:bg-[var(--vermillion)]/10",
   },
   {
     href: "https://discordid.netlify.app/?id=251479989378220044",
     icon: DiscordBrand,
     name: "discord",
     label: "Discord",
-    hoverColor: "hover:text-purple-500 hover:border-purple-500/50",
-    bgHover: "hover:bg-purple-500/10",
+    hoverColor:
+      "hover:text-[var(--vermillion)] hover:border-[var(--vermillion)]/50",
+    bgHover: "hover:bg-[var(--vermillion)]/10",
   },
   {
     href: "mailto:contact@alpha49.com",
     icon: Mail,
     name: "email",
     label: "Email",
-    hoverColor: "hover:text-green-500 hover:border-green-500/50",
-    bgHover: "hover:bg-green-500/10",
+    hoverColor:
+      "hover:text-[var(--vermillion)] hover:border-[var(--vermillion)]/50",
+    bgHover: "hover:bg-[var(--vermillion)]/10",
   },
   {
     href: "https://github.com/RLAlpha49",
@@ -54,8 +57,8 @@ const SOCIAL_LINKS = [
     name: "github",
     label: "GitHub",
     hoverColor:
-      "hover:text-slate-900 dark:hover:text-white hover:border-slate-500/50",
-    bgHover: "hover:bg-slate-500/10",
+      "hover:text-[var(--vermillion)] hover:border-[var(--vermillion)]/50",
+    bgHover: "hover:bg-[var(--vermillion)]/10",
   },
 ];
 
