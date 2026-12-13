@@ -1,13 +1,13 @@
 "use client";
 
 import { useId, useRef } from "react";
-import { AtSign, ExternalLink, Shield, Zap } from "@/lib/icons";
+import { AtSign, ExternalLink, Shield, User } from "@/lib/icons";
 import styles from "./username-step.module.css";
 
 /** The three promises the generator makes, stated once. @source */
 const FACTS = [
   { icon: Shield, text: "Public data only" },
-  { icon: Zap, text: "No account" },
+  { icon: User, text: "No account" },
   {
     icon: ExternalLink,
     text: "Public profile data and card settings are saved",

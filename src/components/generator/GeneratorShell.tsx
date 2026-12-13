@@ -7,7 +7,7 @@ import { useGeneratorDraft } from "@/hooks/useGeneratorDraft";
 import { usePageSEO } from "@/hooks/usePageSEO";
 import { ErrorBoundary, ErrorPopup } from "@/components/feedback";
 import { PaperSurface } from "@/components/primitives";
-import { List, Sparkles } from "@/lib/icons";
+import { List, Play } from "@/lib/icons";
 import { getErrorDetails, type ErrorDetails } from "@/lib/error-messages";
 import {
   safeTrack,
@@ -559,7 +559,7 @@ export function GeneratorShell() {
                       selectedCount === 1 ? "" : "s"
                     }`}
                   >
-                    <Sparkles aria-hidden="true" />
+                    <Play aria-hidden="true" />
                     {generateLabel}
                     <span className={styles.primaryCount} aria-hidden="true">
                       {selectedCount}
