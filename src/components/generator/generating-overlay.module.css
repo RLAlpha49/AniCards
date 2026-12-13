@@ -1,6 +1,6 @@
 /* Generating overlay: the plate, the press band, and the seal. */
 
-/* ── generating overlay ──────────────────────────────────────── */
+/* generating overlay */
 .overlay {
   --hatch: rgba(25, 21, 18, 0.05);
   --plate-shadow: rgba(25, 21, 18, 0.16);

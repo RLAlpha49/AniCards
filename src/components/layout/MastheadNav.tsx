@@ -25,7 +25,7 @@ function trackNavClick(title: string): void {
 }
 
 /**
- * Returns true when the given nav href is the current page. *
+ * Returns true when the given nav href is the current page.
  * `/` only matches exactly so the home link is not marked active everywhere.
  *
  * @param href - The nav item's target path.
@@ -47,8 +47,6 @@ function isActiveHref(
  * The links sit beside the brand in the header, with the active page marked by
  * a rule rather than a filled pill. The default theme keeps the gradient
  * treatment used elsewhere in the app.
- *
- * @param props.home - Whether the paper palette is active.
  * @source
  */
 export function MastheadNav() {

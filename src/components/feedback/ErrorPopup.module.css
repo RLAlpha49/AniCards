@@ -30,7 +30,7 @@
   --plate-shadow: rgba(0, 0, 0, 0.8);
 }
 
-/* ── veil ────────────────────────────────────────────────────── */
+/* veil */
 
 .overlay {
   position: fixed;
@@ -72,7 +72,7 @@
   animation: veilOut 160ms ease forwards;
 }
 
-/* ── plate ───────────────────────────────────────────────────── */
+/* plate */
 
 .plate {
   position: fixed;
@@ -178,7 +178,7 @@
   text-wrap: pretty;
 }
 
-/* ── recovery suggestions ───────────────────────────────────── */
+/* recovery suggestions */
 
 .suggestions {
   margin-top: 1.3rem;
@@ -270,7 +270,7 @@
   transform: translateX(3px);
 }
 
-/* ── actions ────────────────────────────────────────────────── */
+/* actions */
 
 .actions {
   display: flex;
@@ -351,7 +351,7 @@
   outline-offset: 3px;
 }
 
-/* ── motion ─────────────────────────────────────────────────── */
+/* motion */
 
 @keyframes veilIn {
   from {

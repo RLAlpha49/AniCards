@@ -52,7 +52,7 @@
   }
 }
 
-/* ── masthead ────────────────────────────────────────────────── */
+/* masthead */
 .masthead {
   padding-top: 0.95rem;
   animation: settleIn 700ms cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
@@ -131,7 +131,7 @@
   color: var(--ink-soft);
 }
 
-/* ── work area layout ────────────────────────────────────────── */
+/* work area layout */
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 15.5rem) minmax(0, 1fr);
@@ -149,7 +149,7 @@
   color: var(--ink-faint);
 }
 
-/* ── work column ─────────────────────────────────────────────── */
+/* work column */
 .work {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
@@ -216,7 +216,7 @@
   animation: stepIn 420ms cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
 }
 
-/* ── actions ─────────────────────────────────────────────────── */
+/* actions */
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -311,7 +311,7 @@
   color: var(--ink-soft);
 }
 
-/* ── footer strip ────────────────────────────────────────────── */
+/* footer strip */
 .footStrip {
   display: flex;
   flex-wrap: wrap;
@@ -330,7 +330,7 @@
   color: var(--vermillion);
 }
 
-/* ── mobile rail trigger ─────────────────────────────────────── */
+/* mobile rail trigger */
 .railTrigger {
   display: none;
   align-items: center;
@@ -350,7 +350,7 @@
   height: 0.9rem;
 }
 
-/* ── focus ───────────────────────────────────────────────────── */
+/* focus */
 .primaryAction:focus-visible,
 .secondaryAction:focus-visible,
 .railTrigger:focus-visible {
@@ -358,7 +358,7 @@
   outline-offset: 3px;
 }
 
-/* ── responsive ──────────────────────────────────────────────── */
+/* responsive */
 @media (max-width: 1180px) {
   .work {
     grid-template-columns: minmax(0, 1fr);

@@ -11,7 +11,7 @@
   padding-inline: clamp(1.25rem, 4vw, 4.5rem);
 }
 
-/* ── masthead ────────────────────────────────────────────────── */
+/* masthead */
 
 .masthead {
   position: relative;
@@ -113,7 +113,7 @@
   color: var(--ink-faint);
 }
 
-/* ── receipt ─────────────────────────────────────────────────── */
+/* receipt */
 
 /* The facts panel: who the set belongs to, when the data moved, and the link
    back to this page. It is the "what you have" half of the masthead. */
@@ -286,7 +286,7 @@
   color: var(--vermillion);
 }
 
-/* ── sections ────────────────────────────────────────────────── */
+/* sections */
 
 .section {
   padding-top: clamp(2.4rem, 5vw, 3.8rem);
@@ -297,7 +297,7 @@
   padding-bottom: clamp(1.6rem, 3vw, 2.4rem);
 }
 
-/* ── export desk ─────────────────────────────────────────────── */
+/* export desk */
 
 .desk {
   display: grid;
@@ -489,7 +489,7 @@
   cursor: pointer;
 }
 
-/* ── card grid ───────────────────────────────────────────────── */
+/* card grid */
 
 .grid {
   display: grid;
@@ -600,7 +600,7 @@
   color: var(--ink-faint);
 }
 
-/* ── cover card ──────────────────────────────────────────────── */
+/* cover card */
 
 /* The first card is mounted as a title page: artwork on the left, its number,
    name, and actions in a column on the right. It opens the page on one card at
@@ -724,7 +724,7 @@
   font-weight: 600;
 }
 
-/* ── card actions ────────────────────────────────────────────── */
+/* card actions */
 
 .plateActions {
   display: flex;
@@ -783,7 +783,7 @@
   opacity: 0.6;
 }
 
-/* ── AniList guide ───────────────────────────────────────────── */
+/* AniList guide */
 
 /* The section heading already draws a rule under itself, so the guide does not
    add a second one directly below it. */
@@ -856,7 +856,7 @@
   color: var(--ink-soft);
 }
 
-/* ── empty set ───────────────────────────────────────────────── */
+/* empty set */
 
 .empty {
   display: grid;
@@ -911,7 +911,7 @@
   margin-inline: auto;
 }
 
-/* ── loading, error, not found ───────────────────────────────── */
+/* loading, error, not found */
 
 .stateWrap {
   display: flex;
@@ -1036,7 +1036,7 @@
   color: var(--ink-faint);
 }
 
-/* ── popover slips ───────────────────────────────────────────── */
+/* popover slips */
 
 /* Popovers are portalled to the body, outside the paper surface, so the slip
    carries its own copy of the palette instead of inheriting it. */
@@ -1222,7 +1222,7 @@
   color: var(--slip-ink);
 }
 
-/* ── motion ──────────────────────────────────────────────────── */
+/* motion */
 
 @keyframes receiptIn {
   from {
@@ -1274,7 +1274,7 @@
   }
 }
 
-/* ── breakpoints ─────────────────────────────────────────────── */
+/* breakpoints */
 
 @media (max-width: 1100px) {
   .grid {

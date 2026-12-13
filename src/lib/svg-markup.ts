@@ -7,7 +7,7 @@ import type { TrustedSVG } from "@/lib/types/svg";
 /**
  * Escape a string for safe embedding inside XML/SVG text nodes or attributes.
  * This function escapes the five XML special characters and normalizes inputs
- * to a string. It is intentionally small and deterministic — templates should
+ * to a string. It is intentionally small and deterministic. Templates should
  * use the original unescaped values for measurement (e.g. dynamic font sizing)
  * and only embed escaped values in the final markup.
  * @param value - The potentially unsafe string value.

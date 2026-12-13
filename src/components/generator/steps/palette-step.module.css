@@ -12,7 +12,7 @@
   color: var(--ink-faint);
 }
 
-/* ── palette step ────────────────────────────────────────────── */
+/* palette step */
 .paletteBlock + .paletteBlock {
   margin-top: 1.5rem;
   border-top: 1px solid var(--line);
@@ -582,7 +582,7 @@
   color: var(--vermillion);
 }
 
-/* ── focus ───────────────────────────────────────────────────── */
+/* focus */
 .presetTile:focus-visible,
 .colorWell:focus-visible,
 .presetFilterButton:focus-visible {
@@ -590,7 +590,7 @@
   outline-offset: 3px;
 }
 
-/* ── focus ───────────────────────────────────────────────────── */
+/* focus */
 .linkAction:focus-visible {
   outline: 2px solid var(--vermillion);
   outline-offset: 3px;

@@ -143,14 +143,14 @@
   scale: 1.07;
 }
 
-/* ── desk section ─────────────────────────────────────────────── */
+/* desk section */
 
 .deskSection {
   padding: clamp(2rem, 4.5vw, 3.4rem) 0 clamp(2.4rem, 5vw, 3.8rem);
   scroll-margin-top: 5rem;
 }
 
-/* ── desk ────────────────────────────────────────────────────── */
+/* desk */
 
 /* The desk is the page's one instrument. The left pane is the question, four
    reasons to write in; the right pane is the answer, and it changes in place.
@@ -168,7 +168,7 @@
   background: rgba(34, 28, 23, 0.55);
 }
 
-/* ── desk: question ──────────────────────────────────────────── */
+/* desk: question */
 
 .deskAsk {
   display: flex;
@@ -348,7 +348,7 @@
   opacity: 0.74;
 }
 
-/* ── desk: answer ────────────────────────────────────────────── */
+/* desk: answer */
 
 .slip {
   display: flex;
@@ -539,7 +539,7 @@
   color: var(--ink-faint);
 }
 
-/* ── directory ───────────────────────────────────────────────── */
+/* directory */
 
 /* The fallback for anyone who already knows where they are going. It lists the
    same channels the desk routes to, with their addresses in the open. */
@@ -654,7 +654,7 @@
   color: var(--vermillion);
 }
 
-/* ── motion ──────────────────────────────────────────────────── */
+/* motion */
 
 /* Paper settles onto the board. Opacity and blur only, so the hover and idle
    animations can own translate, transform, and scale. */
@@ -737,7 +737,7 @@
   }
 }
 
-/* ── focus ───────────────────────────────────────────────────── */
+/* focus */
 
 .stubAction:focus-visible,
 .dirAddress:focus-visible,
@@ -746,7 +746,7 @@
   outline-offset: 3px;
 }
 
-/* ── responsive ──────────────────────────────────────────────── */
+/* responsive */
 
 @media (max-width: 1120px) {
   .desk {

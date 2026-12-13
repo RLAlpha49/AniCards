@@ -49,8 +49,8 @@ const DEV_ORIGINS: readonly string[] =
  *
  * The policy has to name the origin the app actually talks to. The `https:`
  * keyword covers a production API, but a deployment that points
- * `NEXT_PUBLIC_API_URL` at a plain-HTTP origin — the local Docker stack, or a
- * production build served on a loopback origin — matches no keyword. The card
+ * `NEXT_PUBLIC_API_URL` at a plain-HTTP origin (the local Docker stack, or a
+ * production build served on a loopback origin) matches no keyword. The card
  * previews and API calls are then blocked, and every card renders as
  * "Preview unavailable".
  *
@@ -95,7 +95,7 @@ const HTTP_ORIGINS: readonly string[] = [
 /**
  * CSP Directives Configuration
  *
- * Whitelisted source URLs grouped by directive — used to assemble CSP headers.
+ * Whitelisted source URLs grouped by directive and used to assemble CSP headers.
  *
  * @source
  */

@@ -28,7 +28,7 @@
   height: 0.72rem;
 }
 
-/* ── cards step ──────────────────────────────────────────────── */
+/* cards step */
 .cardToolbar {
   display: flex;
   flex-wrap: wrap;
@@ -476,7 +476,7 @@
   margin-top: 0.9rem;
 }
 
-/* ── focus ───────────────────────────────────────────────────── */
+/* focus */
 .cardTick:focus-visible,
 .favouriteToggle:focus-visible,
 .groupChip:focus-visible,
@@ -485,19 +485,19 @@
   outline-offset: 3px;
 }
 
-/* ── focus ───────────────────────────────────────────────────── */
+/* focus */
 .variationChip:focus-visible {
   outline: 2px solid var(--vermillion);
   outline-offset: 3px;
 }
 
-/* ── focus ───────────────────────────────────────────────────── */
+/* focus */
 .toolbarButton:focus-visible {
   outline: 2px solid var(--vermillion);
   outline-offset: 3px;
 }
 
-/* ── focus ───────────────────────────────────────────────────── */
+/* focus */
 .linkAction:focus-visible {
   outline: 2px solid var(--vermillion);
   outline-offset: 3px;

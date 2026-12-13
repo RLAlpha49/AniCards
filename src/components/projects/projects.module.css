@@ -183,7 +183,7 @@
   color: var(--ink-soft);
 }
 
-/* ── ledger ──────────────────────────────────────────────────── */
+/* ledger */
 
 /* The ledger is set as a ruled table rather than a card grid: three records,
    two data columns each, read left to right without any decoration competing
@@ -314,7 +314,7 @@
   color: var(--ink-soft);
 }
 
-/* ── entries ─────────────────────────────────────────────────── */
+/* entries */
 
 .entries {
   padding-top: clamp(1.6rem, 3vw, 2.6rem);
@@ -586,7 +586,7 @@
   flex: none;
 }
 
-/* ── notes ───────────────────────────────────────────────────── */
+/* notes */
 
 .notes {
   padding-bottom: clamp(1.6rem, 3vw, 2.4rem);
@@ -677,7 +677,7 @@
   color: var(--ink-soft);
 }
 
-/* ── motion ──────────────────────────────────────────────────── */
+/* motion */
 
 @keyframes panelIn {
   from {
@@ -705,7 +705,7 @@
   }
 }
 
-/* ── focus ───────────────────────────────────────────────────── */
+/* focus */
 
 .startRow:focus-visible,
 .entryAction:focus-visible,
@@ -714,7 +714,7 @@
   outline-offset: 3px;
 }
 
-/* ── responsive ──────────────────────────────────────────────── */
+/* responsive */
 
 @media (max-width: 1080px) {
   .notesInner {

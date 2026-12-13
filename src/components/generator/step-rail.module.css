@@ -12,7 +12,7 @@
   }
 }
 
-/* ── step rail ───────────────────────────────────────────────── */
+/* step rail */
 .rail {
   position: sticky;
   top: 5rem;
@@ -209,7 +209,7 @@
   display: none;
 }
 
-/* ── focus ───────────────────────────────────────────────────── */
+/* focus */
 .railItem:focus-visible,
 .railClose:focus-visible {
   outline: 2px solid var(--vermillion);

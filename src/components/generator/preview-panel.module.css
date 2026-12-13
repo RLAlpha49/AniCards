@@ -42,7 +42,7 @@
   color: var(--paper);
 }
 
-/* ── preview panel ───────────────────────────────────────────── */
+/* preview panel */
 .preview {
   position: sticky;
   top: 5rem;
@@ -192,13 +192,13 @@
   color: var(--ink-soft);
 }
 
-/* ── focus ───────────────────────────────────────────────────── */
+/* focus */
 .variationChip:focus-visible {
   outline: 2px solid var(--vermillion);
   outline-offset: 3px;
 }
 
-/* ── responsive ──────────────────────────────────────────────── */
+/* responsive */
 @media (max-width: 1180px) {
   /* Below this width the preview sits under the work area rather than beside it, so
      it stops being sticky and reads as a caption. */

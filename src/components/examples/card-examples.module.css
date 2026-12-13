@@ -95,7 +95,7 @@
   height: 0.7rem;
 }
 
-/* ── group navigation ────────────────────────────────────────────────── */
+/* group navigation */
 
 .groupNav {
   border: 1px solid var(--line-strong);
@@ -199,7 +199,7 @@
   color: var(--vermillion);
 }
 
-/* ── group sections ─────────────────────────────────────────── */
+/* group sections */
 
 .groups {
   padding: clamp(2rem, 4vw, 3.4rem) 0 clamp(2.5rem, 5vw, 4.5rem);
@@ -266,7 +266,7 @@
   list-style: none;
 }
 
-/* ── card ─────────────────────────────────────────────────────── */
+/* card */
 
 .card {
   display: flex;
@@ -320,7 +320,7 @@
     linear-gradient(160deg, var(--paper-raise), var(--paper-deep));
 }
 
-/* ── variant dissolve ─────────────────────────────────────────── */
+/* variant dissolve */
 
 /* Every layer fills the frame's content box, so a change never reflows the
    preview when the two cards have different shapes. Layers stack oldest first,
@@ -508,7 +508,7 @@
   height: 0.8rem;
 }
 
-/* ── empty state ─────────────────────────────────────────────── */
+/* empty state */
 
 .empty {
   border: 1px dashed var(--line-strong);
@@ -565,7 +565,7 @@
   box-shadow: 2px 2px 0 var(--vermillion);
 }
 
-/* ── focus ───────────────────────────────────────────────────── */
+/* focus */
 
 .searchClear:focus-visible,
 .groupNavItem:focus-visible,
@@ -577,7 +577,7 @@
   outline-offset: 3px;
 }
 
-/* ── responsive ──────────────────────────────────────────────── */
+/* responsive */
 
 @media (max-width: 1080px) {
   .cards {

@@ -46,7 +46,6 @@ const ALLOWED_QUERIES = new Set(
 /**
  * Reports whether the request body carries a document the app itself sends.
  * @param query - `query` field from the request body, which may be any JSON value.
- * @returns True when the document matches an allowlisted one.
  * @source
  */
 function isAllowedQuery(query: unknown): query is string {

@@ -26,7 +26,7 @@ import { getCardBorderRadius } from "@/lib/cards/style";
 import { escapeForXml, markTrustedSvg } from "@/lib/svg-markup";
 import { toFiniteNumber } from "@/lib/numbers";
 
-/** Media type used by the media stats templates — either anime or manga. @source */
+/** Media type used by the media stats templates, either anime or manga. @source */
 type MediaType = "anime" | "manga";
 
 /**
