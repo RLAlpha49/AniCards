@@ -1,6 +1,6 @@
 /* Username step: the single input and its cache notice. */
 
-/* ── fields ──────────────────────────────────────────────────── */
+/* fields */
 .field {
   display: block;
 }
@@ -89,7 +89,7 @@
   height: 0.72rem;
 }
 
-/* ── username step ───────────────────────────────────────────── */
+/* username step */
 .usernameGrid {
   display: grid;
   gap: 1.1rem;
@@ -122,8 +122,6 @@
 /* Cache notice, rewritten as a footnote rather than a callout card. */
 .cacheNote {
   margin-top: 1rem;
-  border-left: 2px solid var(--gold);
-  padding-left: 0.8rem;
   font-size: 0.72rem;
   line-height: 1.7;
   color: var(--ink-soft);
@@ -143,7 +141,7 @@
   color: var(--ink);
 }
 
-/* ── focus ───────────────────────────────────────────────────── */
+/* focus */
 .inputAction:focus-visible {
   outline: 2px solid var(--vermillion);
   outline-offset: 3px;

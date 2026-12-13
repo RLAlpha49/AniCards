@@ -163,12 +163,17 @@
 }
 
 .inputClear {
+  display: inline-flex;
+  align-items: center;
   flex: none;
-  border-bottom: 1px solid var(--vermillion);
-  padding-bottom: 0.1rem;
+  min-height: 2.75rem;
+  padding: 0 0.6rem;
   font-size: 0.56rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
+  text-decoration: underline;
+  text-decoration-color: var(--vermillion);
+  text-underline-offset: 0.22rem;
   color: var(--vermillion);
   cursor: pointer;
 }
@@ -341,7 +346,7 @@
   height: 0.8rem;
 }
 
-/* ── lookup overlay ──────────────────────────────────────────── */
+/* lookup overlay */
 
 .overlay {
   position: fixed;
@@ -374,7 +379,7 @@
   color: var(--ink-soft);
 }
 
-/* ── motion ──────────────────────────────────────────────────── */
+/* motion */
 
 @keyframes panelIn {
   from {
@@ -398,7 +403,7 @@
   }
 }
 
-/* ── focus ───────────────────────────────────────────────────── */
+/* focus */
 
 .mode:focus-visible,
 .inputClear:focus-visible,
@@ -410,7 +415,7 @@
   outline-offset: 3px;
 }
 
-/* ── responsive ──────────────────────────────────────────────── */
+/* responsive */
 
 @media (max-width: 1080px) {
   /* Stacked, the panel follows the intro and the facts follow the panel, so

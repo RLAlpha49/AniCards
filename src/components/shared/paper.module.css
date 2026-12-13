@@ -99,7 +99,7 @@
   padding-inline: clamp(1.25rem, 4vw, 4.5rem);
 }
 
-/* ── hero ────────────────────────────────────────────────────── */
+/* hero */
 
 .hero {
   position: relative;
@@ -359,7 +359,7 @@
   line-height: 1;
 }
 
-/* ── hero print ──────────────────────────────────────────────── */
+/* hero print */
 
 .printFrame {
   /* How far a print may hang past the front card's right edge. The sheet's own
@@ -568,7 +568,7 @@
   scale: 1.07;
 }
 
-/* ── seigaiha divider ────────────────────────────────────────── */
+/* seigaiha divider */
 
 /* A hairline rule with the 青海波 scallop pattern hanging from it. The SVG has
    no viewBox, so the tile keeps its true pixel size instead of stretching with
@@ -589,7 +589,7 @@
   opacity: 0.7;
 }
 
-/* ── shared section head ─────────────────────────────────────── */
+/* shared section head */
 
 .sectionHead {
   display: flex;
@@ -621,7 +621,7 @@
   color: var(--ink-soft);
 }
 
-/* ── collection ──────────────────────────────────────────────── */
+/* collection */
 
 .collection {
   scroll-margin-top: 5rem;
@@ -826,8 +826,8 @@
 
 .pagerButton {
   display: inline-grid;
-  height: 2.4rem;
-  width: 2.4rem;
+  height: 2.75rem;
+  width: 2.75rem;
   place-items: center;
   border: 1px solid var(--line-strong);
   cursor: pointer;
@@ -865,6 +865,9 @@
 }
 
 .pagerPage {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
   border-bottom: 1px solid transparent;
   padding: 0.35rem 0.5rem;
   font-family: var(--font-display), "Yu Mincho", serif;
@@ -897,7 +900,7 @@
   color: var(--vermillion);
 }
 
-/* ── craft ───────────────────────────────────────────────────── */
+/* craft */
 
 .craft {
   border-top: 2px solid var(--ink);
@@ -954,11 +957,21 @@
   color: var(--ink-soft);
 }
 
+/* The lead card carries the catalogue claim, so it reads larger than the
+   three supporting cards. */
+.craftCard:first-child .craftNum {
+  font-size: 1rem;
+}
+
+.craftCard:first-child h3 {
+  font-size: 1.45rem;
+}
+
 .craftAction {
   margin-top: clamp(2rem, 4vw, 3rem);
 }
 
-/* ── motion ──────────────────────────────────────────────────── */
+/* motion */
 
 /* Paper settles onto the board. Opacity and blur only, so the hover and idle
    animations can own translate, transform, and scale. */
@@ -1114,7 +1127,7 @@
   animation-delay: 240ms;
 }
 
-/* ── focus ───────────────────────────────────────────────────── */
+/* focus */
 
 .primary:focus-visible,
 .secondary:focus-visible,
@@ -1126,7 +1139,7 @@
   outline-offset: 3px;
 }
 
-/* ── responsive ──────────────────────────────────────────────── */
+/* responsive */
 
 @media (max-width: 1080px) {
   .gallery {
@@ -1136,6 +1149,11 @@
   .craftGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 2rem;
+  }
+
+  .craftCard:first-child,
+  .craftCard:last-child {
+    grid-column: 1 / -1;
   }
 
   /* Stacked, the page's aside follows the intro and the facts follow the
