@@ -22,7 +22,7 @@
     ),
     radial-gradient(
       ellipse 70% 60% at 50% 100%,
-      rgba(184, 58, 36, 0.12),
+      rgba(163, 52, 32, 0.12),
       transparent 70%
     ),
     linear-gradient(to bottom, rgba(25, 21, 18, 0.14), rgba(25, 21, 18, 0.05));
@@ -43,7 +43,7 @@
     ),
     radial-gradient(
       ellipse 70% 60% at 50% 100%,
-      rgba(212, 87, 60, 0.12),
+      rgba(218, 111, 87, 0.12),
       transparent 70%
     ),
     linear-gradient(to bottom, rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.16));
@@ -205,7 +205,7 @@
   color: #f8efdc;
   font-family: var(--font-display), "Yu Mincho", serif;
   font-size: 1.15rem;
-  box-shadow: 0 10px 20px -12px rgba(184, 58, 36, 0.9);
+  box-shadow: 0 10px 20px -12px rgba(163, 52, 32, 0.9);
   animation: sealStamp 520ms cubic-bezier(0.22, 0.8, 0.3, 1) 260ms backwards;
 }
 

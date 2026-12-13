@@ -64,9 +64,9 @@ export function MastheadNav() {
             aria-current={active ? "page" : undefined}
             onClick={() => trackNavClick(item.title)}
             className={cn(
-              "group relative px-2.5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b83a24]",
+              "group relative px-2.5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a33420]",
               active
-                ? "text-[#b83a24] dark:text-[#d4573c]"
+                ? "text-[#a33420] dark:text-[#da6f57]"
                 : "text-[#4d443a] hover:text-[#191512] dark:text-[#b6a88f] dark:hover:text-[#ece1c9]",
             )}
           >
@@ -75,7 +75,7 @@ export function MastheadNav() {
               aria-hidden="true"
               className={cn(
                 "absolute inset-x-2.5 -bottom-0.5 h-[2px] origin-left motion-safe:transition-[transform,opacity] motion-safe:duration-300 motion-safe:ease-out",
-                "bg-[#b83a24] dark:bg-[#d4573c]",
+                "bg-[#a33420] dark:bg-[#da6f57]",
                 active
                   ? "scale-x-100 opacity-100"
                   : "scale-x-0 opacity-0 group-hover:scale-x-100 group-hover:opacity-70 group-focus-visible:scale-x-100 group-focus-visible:opacity-70",
@@ -142,7 +142,7 @@ export function MastheadMenu() {
                     cn(
                       "border-b border-[#191512]/10 dark:border-[#ece1c9]/10",
                       active
-                        ? "text-[#b83a24] dark:text-[#d4573c]"
+                        ? "text-[#a33420] dark:text-[#da6f57]"
                         : "text-[#4d443a] hover:text-[#191512] dark:text-[#b6a88f] dark:hover:text-[#ece1c9]",
                     ),
                   )}
@@ -150,7 +150,7 @@ export function MastheadMenu() {
                   <item.icon
                     className={cn(
                       "h-4 w-4 shrink-0",
-                      "text-[#b83a24] dark:text-[#d4573c]",
+                      "text-[#a33420] dark:text-[#da6f57]",
                     )}
                   />
                   <span className="flex-1">{item.title}</span>

@@ -472,7 +472,7 @@ export function GeneratorShell() {
                     <h2
                       ref={stepHeadingRef}
                       tabIndex={-1}
-                      className="focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#b83a24] dark:focus-visible:outline-[#d4573c]"
+                      className="focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a33420] dark:focus-visible:outline-[#da6f57]"
                     >
                       <span className={styles.stepNumeral} aria-hidden="true">
                         {activeBase.numeral}

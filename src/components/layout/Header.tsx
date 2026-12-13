@@ -27,7 +27,7 @@ export default function Header() {
       <div
         className={cn(
           "absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent to-transparent",
-          "via-[#b83a24]/60 dark:via-[#d4573c]/60",
+          "via-[#a33420]/60 dark:via-[#da6f57]/60",
         )}
       />
 
@@ -35,11 +35,11 @@ export default function Header() {
         <div className="flex items-center gap-4">
           <Link
             href="/"
-            className="group flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#b83a24]"
+            className="group flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a33420]"
           >
             <span
               aria-hidden="true"
-              className="grid h-8 w-8 place-items-center bg-[#b83a24] text-base leading-none text-[#f8efdc] motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-105 motion-safe:group-focus-visible:scale-105 dark:bg-[#d4573c] dark:text-[#16120f]"
+              className="grid h-8 w-8 place-items-center bg-[#a33420] text-base leading-none text-[#f8efdc] motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-105 motion-safe:group-focus-visible:scale-105 dark:bg-[#da6f57] dark:text-[#16120f]"
               style={{ fontFamily: "var(--font-display), serif" }}
             >
               庵

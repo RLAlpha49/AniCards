@@ -84,7 +84,7 @@ export default function Footer() {
       <div
         className={cn(
           "absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent to-transparent",
-          "via-[#b83a24]/50 dark:via-[#d4573c]/50",
+          "via-[#a33420]/50 dark:via-[#da6f57]/50",
         )}
       />
 
@@ -107,7 +107,7 @@ export default function Footer() {
                 href="https://github.com/RLAlpha49/Anicards/blob/main/LICENSE"
                 className={cn(
                   "group inline-flex items-center gap-1.5 font-medium transition-colors",
-                  "text-[#191512] hover:text-[#b83a24] dark:text-[#ece1c9] dark:hover:text-[#d4573c]",
+                  "text-[#191512] hover:text-[#a33420] dark:text-[#ece1c9] dark:hover:text-[#da6f57]",
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -131,8 +131,8 @@ export default function Footer() {
                 whileTap={reduceMotion ? undefined : { scale: 0.97 }}
                 transition={{ type: "spring", stiffness: 400, damping: 25 }}
                 className={cn(
-                  "flex h-10 w-10 items-center justify-center border shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b83a24]",
-                  "rounded-none border-[#191512]/35 bg-transparent text-[#4d443a] hover:border-[#b83a24] hover:bg-transparent hover:text-[#b83a24] dark:border-[#ece1c9]/35 dark:text-[#b6a88f] dark:hover:border-[#d4573c] dark:hover:text-[#d4573c]",
+                  "flex h-11 w-11 items-center justify-center border shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a33420]",
+                  "rounded-none border-[#191512]/35 bg-transparent text-[#4d443a] hover:border-[#a33420] hover:bg-transparent hover:text-[#a33420] dark:border-[#ece1c9]/35 dark:text-[#b6a88f] dark:hover:border-[#da6f57] dark:hover:text-[#da6f57]",
                 )}
                 onClick={() =>
                   safeTrack(() => trackExternalLinkClick(link.name, "footer"))

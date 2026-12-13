@@ -3,7 +3,7 @@ version: "alpha"
 name: AniCards
 description: "Paper-first website design system for the AniCards site and card generator. Generated SVG cards use an independent token system and are documented in the appendix."
 colors:
-  primary: "#b83a24"
+  primary: "#a33420"
   paper-light:
     paper: "#f3e9d5"
     paper-deep: "#e8dcc3"
@@ -13,8 +13,8 @@ colors:
     ink-faint: "rgba(25, 21, 18, 0.68)"
     line: "rgba(25, 21, 18, 0.2)"
     line-strong: "rgba(25, 21, 18, 0.4)"
-    vermillion: "#b83a24"
-    vermillion-wash: "rgba(184, 58, 36, 0.14)"
+    vermillion: "#a33420"
+    vermillion-wash: "rgba(163, 52, 32, 0.14)"
     indigo: "#2b4768"
     gold: "#a67c33"
     shadow: "rgba(25, 21, 18, 0.55)"
@@ -27,8 +27,8 @@ colors:
     ink-faint: "rgba(236, 225, 201, 0.72)"
     line: "rgba(236, 225, 201, 0.2)"
     line-strong: "rgba(236, 225, 201, 0.4)"
-    vermillion: "#d4573c"
-    vermillion-wash: "rgba(212, 87, 60, 0.16)"
+    vermillion: "#da6f57"
+    vermillion-wash: "rgba(218, 111, 87, 0.16)"
     indigo: "#6f92bb"
     gold: "#c69a52"
     shadow: "rgba(0, 0, 0, 0.8)"
@@ -215,15 +215,15 @@ Paper token roles, from `src/components/shared/paper.module.css`:
 - `vermillion` is the accent, seal ground, and focus colour.
   `vermillion-wash` is the highlight behind italic title words and the craft
   card hover fill.
-- `indigo` appears only in the seigaiha wave. `gold` appears only in the top
-  left ground wash. `shadow` colours print shadows.
+- `indigo` carries the seigaiha wave, a soft radial wash on the right side of
+  the paper ground, and small text accents. `gold` carries the radial washes
+  on the paper ground (top left) and the call to action plate (top centre).
+  The radial washes tint the ground like unevenly lit paper. `shadow` colours
+  print shadows.
 
 The base token set in `src/app/globals.css` is a neutral grey scale in light
 mode and a blue-grey scale at hue 210 in dark mode. Dark `primary` equals
-dark `foreground`, so the base primary button inverts between modes. Chart
-tokens `--chart-1` to `--chart-5` for both modes live in `globals.css` only.
-Three variables there, `--foreground-rgb`, `--background-start-rgb`, and
-`--background-end-rgb`, have no readers under `src/`.
+dark `foreground`, so the base primary button inverts between modes.
 
 Dark mode uses `next-themes` with the `class` attribute and
 `defaultTheme="system"` in `src/app/providers.tsx`. The paper dark set keeps

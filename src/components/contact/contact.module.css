@@ -134,7 +134,7 @@
   color: #f8efdc;
   font-family: var(--font-display), "Yu Mincho", serif;
   font-size: 1.2rem;
-  box-shadow: 0 8px 18px -10px rgba(184, 58, 36, 0.9);
+  box-shadow: 0 8px 18px -10px rgba(163, 52, 32, 0.9);
   animation: stampIn 640ms cubic-bezier(0.22, 0.8, 0.3, 1) 900ms both;
   transition: scale 260ms cubic-bezier(0.22, 0.8, 0.3, 1);
 }

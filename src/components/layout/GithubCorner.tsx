@@ -124,7 +124,7 @@ export default function GithubCorner() {
           target="_blank"
           rel="noopener noreferrer"
           aria-label="View the AniCards repository on GitHub"
-          className="flex h-14 w-14 items-center justify-center border-2 border-[#191512] bg-[#b83a24] text-[#f8efdc] shadow-[4px_4px_0_#191512] transition-[transform,box-shadow,background-color] duration-200 ease-out hover:translate-x-[2px] hover:translate-y-[2px] hover:bg-[#a83320] hover:shadow-[2px_2px_0_#191512] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#b83a24] dark:border-[#ece1c9]/60 dark:bg-[#d4573c] dark:text-[#16120f] dark:shadow-[4px_4px_0_rgba(0,0,0,0.85)] dark:hover:bg-[#c24c33] dark:hover:shadow-[2px_2px_0_rgba(0,0,0,0.85)] dark:focus-visible:outline-[#d4573c]"
+          className="flex h-14 w-14 items-center justify-center border-2 border-[#191512] bg-[#a33420] text-[#f8efdc] shadow-[4px_4px_0_#191512] transition-[transform,box-shadow,background-color] duration-200 ease-out hover:translate-x-[2px] hover:translate-y-[2px] hover:bg-[#952d1c] hover:shadow-[2px_2px_0_#191512] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a33420] dark:border-[#ece1c9]/60 dark:bg-[#da6f57] dark:text-[#16120f] dark:shadow-[4px_4px_0_rgba(0,0,0,0.85)] dark:hover:bg-[#cb6550] dark:hover:shadow-[2px_2px_0_rgba(0,0,0,0.85)] dark:focus-visible:outline-[#da6f57]"
         >
           <GithubBrand size={26} />
         </Link>
@@ -146,13 +146,13 @@ export default function GithubCorner() {
                 {/* Seal pressed over the top-right corner */}
                 <span
                   aria-hidden="true"
-                  className="absolute -top-2.5 -right-2.5 grid h-7 w-7 place-items-center bg-[#b83a24] font-[family-name:var(--font-display)] text-sm leading-none text-[#f8efdc] dark:bg-[#d4573c] dark:text-[#16120f]"
+                  className="absolute -top-2.5 -right-2.5 grid h-7 w-7 place-items-center bg-[#a33420] font-[family-name:var(--font-display)] text-sm leading-none text-[#f8efdc] dark:bg-[#da6f57] dark:text-[#16120f]"
                 >
                   源
                 </span>
 
                 <div className="px-4 pt-3.5 pb-3">
-                  <p className="text-[0.55rem] tracking-[0.3em] text-[#b83a24] uppercase dark:text-[#d4573c]">
+                  <p className="text-[0.55rem] tracking-[0.3em] text-[#a33420] uppercase dark:text-[#da6f57]">
                     Repository
                   </p>
                   <p className="mt-1.5 font-[family-name:var(--font-display)] text-lg leading-none font-semibold text-[#191512] dark:text-[#ece1c9]">
@@ -172,7 +172,7 @@ export default function GithubCorner() {
                     href={REPO_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex flex-1 items-center justify-center gap-1.5 border border-[#b83a24] bg-[#b83a24] px-2 py-1.5 text-[0.58rem] tracking-[0.18em] text-[#fbf3e2] uppercase transition-colors hover:border-[#191512] hover:bg-[#191512] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#191512] dark:border-[#d4573c] dark:bg-[#d4573c] dark:text-[#16120f] dark:hover:border-[#ece1c9] dark:hover:bg-[#ece1c9] dark:focus-visible:outline-[#ece1c9]"
+                    className="flex min-h-11 flex-1 items-center justify-center gap-1.5 border border-[#a33420] bg-[#a33420] px-2 py-1.5 text-[0.58rem] tracking-[0.18em] text-[#fbf3e2] uppercase transition-colors hover:border-[#191512] hover:bg-[#191512] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#191512] dark:border-[#da6f57] dark:bg-[#da6f57] dark:text-[#16120f] dark:hover:border-[#ece1c9] dark:hover:bg-[#ece1c9] dark:focus-visible:outline-[#ece1c9]"
                   >
                     <Star className="h-3 w-3" aria-hidden="true" />
                     Star
@@ -181,7 +181,7 @@ export default function GithubCorner() {
                     href={FORK_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex flex-1 items-center justify-center gap-1.5 border border-[#191512]/45 px-2 py-1.5 text-[0.58rem] tracking-[0.18em] text-[#191512] uppercase transition-colors hover:border-[#191512] hover:bg-[#191512]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#191512] dark:border-[#ece1c9]/45 dark:text-[#ece1c9] dark:hover:border-[#ece1c9] dark:hover:bg-[#ece1c9]/10 dark:focus-visible:outline-[#ece1c9]"
+                    className="flex min-h-11 flex-1 items-center justify-center gap-1.5 border border-[#191512]/45 px-2 py-1.5 text-[0.58rem] tracking-[0.18em] text-[#191512] uppercase transition-colors hover:border-[#191512] hover:bg-[#191512]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#191512] dark:border-[#ece1c9]/45 dark:text-[#ece1c9] dark:hover:border-[#ece1c9] dark:hover:bg-[#ece1c9]/10 dark:focus-visible:outline-[#ece1c9]"
                   >
                     <GitFork className="h-3 w-3" aria-hidden="true" />
                     Fork
@@ -192,7 +192,7 @@ export default function GithubCorner() {
                   href={REPO_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-between border-t border-[#191512]/25 px-4 py-2 text-[0.58rem] tracking-[0.22em] text-[#191512] uppercase transition-colors hover:text-[#b83a24] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#b83a24] dark:border-[#ece1c9]/20 dark:text-[#ece1c9] dark:hover:text-[#d4573c] dark:focus-visible:outline-[#d4573c]"
+                  className="flex min-h-11 items-center justify-between border-t border-[#191512]/25 px-4 py-2 text-[0.58rem] tracking-[0.22em] text-[#191512] uppercase transition-colors hover:text-[#a33420] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#a33420] dark:border-[#ece1c9]/20 dark:text-[#ece1c9] dark:hover:text-[#da6f57] dark:focus-visible:outline-[#da6f57]"
                 >
                   View repository
                   <ExternalLink className="h-3 w-3" aria-hidden="true" />

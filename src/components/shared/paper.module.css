@@ -11,8 +11,8 @@
   --ink-faint: rgba(25, 21, 18, 0.68);
   --line: rgba(25, 21, 18, 0.2);
   --line-strong: rgba(25, 21, 18, 0.4);
-  --vermillion: #b83a24;
-  --vermillion-wash: rgba(184, 58, 36, 0.14);
+  --vermillion: #a33420;
+  --vermillion-wash: rgba(163, 52, 32, 0.14);
   --indigo: #2b4768;
   --gold: #a67c33;
   --shadow: rgba(25, 21, 18, 0.55);
@@ -52,8 +52,8 @@
   --ink-faint: rgba(236, 225, 201, 0.72);
   --line: rgba(236, 225, 201, 0.2);
   --line-strong: rgba(236, 225, 201, 0.4);
-  --vermillion: #d4573c;
-  --vermillion-wash: rgba(212, 87, 60, 0.16);
+  --vermillion: #da6f57;
+  --vermillion-wash: rgba(218, 111, 87, 0.16);
   --indigo: #6f92bb;
   --gold: #c69a52;
   --shadow: rgba(0, 0, 0, 0.8);
@@ -557,7 +557,7 @@
   color: #f8efdc;
   font-family: var(--font-display), "Yu Mincho", serif;
   font-size: 1.4rem;
-  box-shadow: 0 8px 18px -10px rgba(184, 58, 36, 0.9);
+  box-shadow: 0 8px 18px -10px rgba(163, 52, 32, 0.9);
   animation:
     stampIn 640ms cubic-bezier(0.22, 0.8, 0.3, 1) 900ms both,
     drift 10.5s ease-in-out 2.1s infinite reverse;
