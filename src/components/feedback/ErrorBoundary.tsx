@@ -97,7 +97,7 @@ export class ErrorBoundary extends Component<
     const messageParts: string[] = [];
     if (error?.message) messageParts.push(error.message);
     if (trimmedStack) messageParts.push(trimmedStack);
-    let eventMessage = messageParts.join(" — ");
+    let eventMessage = messageParts.join(" | ");
     const MAX_LEN = 200;
     if (eventMessage.length > MAX_LEN) {
       eventMessage = eventMessage.slice(0, MAX_LEN - 3) + "...";

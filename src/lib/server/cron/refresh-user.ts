@@ -436,8 +436,8 @@ async function applyFreshStats(
 
   log.log(
     contentChanged
-      ? `✅ [Cron Job] User ${user.userId}: Successfully updated`
-      : `✅ [Cron Job] User ${user.userId}: Refreshed, stats unchanged`,
+      ? `[Cron Job] User ${user.userId}: Successfully updated`
+      : `[Cron Job] User ${user.userId}: Refreshed, stats unchanged`,
   );
   return { status: "updated" };
 }

@@ -48,10 +48,12 @@ function buildDecadeBars(years: YearStat[] | undefined): {
   const avgYear = total > 0 ? Math.round(weightedSum / total) : 0;
 
   const metrics: ComparativeMetricRow[] = [
-    { label: "Avg year", value: avgYear ? String(avgYear) : "—" },
+    { label: "Avg year", value: avgYear ? String(avgYear) : "N/A" },
     {
       label: "Top decade",
-      value: top ? `${top.label} (${formatPercent(top.count, total, 0)})` : "—",
+      value: top
+        ? `${top.label} (${formatPercent(top.count, total, 0)})`
+        : "N/A",
     },
     { label: "Decades", value: formatInt(decadeMap.size) },
   ];

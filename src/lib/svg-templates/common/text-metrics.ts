@@ -77,7 +77,6 @@ const ADVANCES_700 = [
 /** Advances for characters outside the ASCII range that card labels use. @source */
 const EXTRA_400: Record<string, number> = {
   "…": 0.733,
-  "—": 1,
   "–": 0.5,
   "·": 0.217,
   "•": 0.406,
@@ -104,7 +103,6 @@ const EXTRA_400: Record<string, number> = {
 /** @source */
 const EXTRA_600: Record<string, number> = {
   "…": 0.813,
-  "—": 1,
   "–": 0.5,
   "·": 0.241,
   "•": 0.414,
@@ -131,7 +129,6 @@ const EXTRA_600: Record<string, number> = {
 /** @source */
 const EXTRA_700: Record<string, number> = {
   "…": 0.912,
-  "—": 1,
   "–": 0.5,
   "·": 0.271,
   "•": 0.422,

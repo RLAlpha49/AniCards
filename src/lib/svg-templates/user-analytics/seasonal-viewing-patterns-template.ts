@@ -63,7 +63,7 @@ function groupBySeason(
 }
 
 function findDominantSeason(seasons: Map<string, number>): string {
-  let maxSeason = "—";
+  let maxSeason = "N/A";
   let maxCount = 0;
   for (const [season, count] of seasons) {
     if (count > maxCount) {

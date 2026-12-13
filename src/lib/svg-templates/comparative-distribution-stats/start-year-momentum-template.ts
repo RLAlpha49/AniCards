@@ -44,7 +44,7 @@ function buildMetrics(
       label: "Peak",
       value: peak
         ? `${peak.year} (${formatPercent(peak.count, total, 0)})`
-        : "—",
+        : "N/A",
     },
     { label: "Recent 5y", value: formatPercent(recentTotal, total, 0) },
   ];

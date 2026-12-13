@@ -96,7 +96,7 @@ export function personalRecordsTemplate(
     entry: MediaListEntry | undefined,
     suffix: string,
   ): { value: string; missing: boolean } => {
-    if (!entry) return { value: "—", missing: true };
+    if (!entry) return { value: "N/A", missing: true };
     const titleText = getMediaTitle(entry);
     // Keep the full title here; the row fits it to the measured width when it
     // renders. A character cap drops text while the row still has room.
@@ -107,7 +107,7 @@ export function personalRecordsTemplate(
     entry: MediaListEntry | undefined,
   ): { value: string; missing: boolean } => {
     const score = entry?.score ?? 0;
-    if (!entry || score <= 0) return { value: "—", missing: true };
+    if (!entry || score <= 0) return { value: "N/A", missing: true };
     const titleText = getMediaTitle(entry);
     return {
       value: `${escapeForXml(titleText)} (${escapeForXml(score)}/10)`,
@@ -123,7 +123,7 @@ export function personalRecordsTemplate(
           `(${longestAnime.media.episodes} ep)`,
         ),
       }
-    : { label: "Longest Anime", value: "—", missing: true };
+    : { label: "Longest Anime", value: "N/A", missing: true };
 
   const longestMangaRow = (() => {
     if (longestManga?.media.chapters) {
@@ -144,7 +144,7 @@ export function personalRecordsTemplate(
         ),
       };
     }
-    return { label: "Longest Manga", value: "—", missing: true };
+    return { label: "Longest Manga", value: "N/A", missing: true };
   })();
 
   const mostRewatchedRow =
@@ -153,7 +153,7 @@ export function personalRecordsTemplate(
           label: "Most Rewatched",
           ...formatMediaValue(mostRewatched, `(${mostRewatched.repeat}x)`),
         }
-      : { label: "Most Rewatched", value: "—", missing: true };
+      : { label: "Most Rewatched", value: "N/A", missing: true };
 
   const mostRereadRow =
     mostReread?.repeat && mostReread.repeat > 0
@@ -161,7 +161,7 @@ export function personalRecordsTemplate(
           label: "Most Reread",
           ...formatMediaValue(mostReread, `(${mostReread.repeat}x)`),
         }
-      : { label: "Most Reread", value: "—", missing: true };
+      : { label: "Most Reread", value: "N/A", missing: true };
 
   // Always render the full set of record rows (using placeholders when data is missing)
   const rows: { label: string; value: string; missing: boolean }[] = [

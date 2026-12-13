@@ -48,7 +48,7 @@ function buildMetrics(tags: TagStat[] | undefined): ComparativeMetricRow[] {
 
   return [
     { label: "Categories", value: String(distinct) },
-    { label: "Top", value: top ? top[0] : "—" },
+    { label: "Top", value: top ? top[0] : "N/A" },
   ];
 }
 

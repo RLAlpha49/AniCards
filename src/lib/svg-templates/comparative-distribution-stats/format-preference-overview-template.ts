@@ -36,7 +36,7 @@ function buildMetrics(
       label: "Top",
       value: top?.format
         ? `${top.format} (${formatPercent(top.count, total, 0)})`
-        : "—",
+        : "N/A",
     },
   ];
 }

@@ -33,7 +33,7 @@ function buildMetrics(items: LengthStat[] | undefined): ComparativeMetricRow[] {
       label: "Top",
       value: top
         ? `${top.length} (${formatPercent(top.count, total, 0)})`
-        : "—",
+        : "N/A",
     },
   ];
 }

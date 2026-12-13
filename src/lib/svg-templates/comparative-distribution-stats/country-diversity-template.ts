@@ -42,7 +42,7 @@ function buildMetrics(
       label: "Top",
       value: top?.country
         ? `${top.country} (${formatPercent(top.count, total, 0)})`
-        : "—",
+        : "N/A",
     },
     { label: "Diversity", value: `${Math.round(diversity * 100)}%` },
   ];

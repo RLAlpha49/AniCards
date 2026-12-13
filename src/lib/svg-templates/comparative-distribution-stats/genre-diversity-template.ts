@@ -38,7 +38,7 @@ function buildMetrics(genres: GenreStat[] | undefined): ComparativeMetricRow[] {
       label: "Top",
       value: top?.genre
         ? `${top.genre} (${formatPercent(top.count, total, 0)})`
-        : "—",
+        : "N/A",
     },
     { label: "Diversity", value: `${Math.round(diversity * 100)}%` },
   ];
